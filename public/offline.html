@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>SentenceBloom — 離線模式</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        background: #E9E4D8;
+        color: #1E1E1E;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        padding: 1.5rem;
+      }
+      .card {
+        background: #F4EFE4;
+        border: 1px solid #CFC8B8;
+        border-radius: 1rem;
+        padding: 2rem;
+        max-width: 420px;
+        text-align: center;
+      }
+      h1 { margin: 0 0 0.75rem; font-size: 1.35rem; }
+      p { margin: 0 0 1.25rem; color: #5E5A52; line-height: 1.6; font-size: 0.95rem; }
+      button {
+        background: #2E2E2E;
+        color: #F4EFE4;
+        border: none;
+        border-radius: 0.75rem;
+        padding: 0.75rem 1.5rem;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>目前處於離線狀態</h1>
+      <p>SentenceBloom 無法連線至網路。已快取的錯題筆記仍可在恢復連線後自動同步，請確認網路連線後再試一次。</p>
+      <button onclick="window.location.reload()">重新連線</button>
+    </div>
+  </body>
+</html>

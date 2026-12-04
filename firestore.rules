@@ -1,0 +1,500 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isStringBounded(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyStringBounded(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isStringList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isMapList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is map);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'role', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'role', 'created_at', 'updated_at'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isNonEmptyStringBounded(data.displayName, 120)
+        && isStringBounded(data.photoURL, 500)
+        && data.role == 'student'
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['uid', 'email', 'created_at', 'updated_at'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isNonEmptyStringBounded(data.email, 200)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll(['user_id', 'gsat_exam_date', 'daily_goal', 'notifications_enabled', 'reminder_time', 'reminder_frequency', 'theme_mode', 'reduced_motion', 'fcm_token', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['user_id', 'gsat_exam_date', 'daily_goal', 'notifications_enabled', 'reminder_time', 'reminder_frequency', 'theme_mode', 'reduced_motion', 'fcm_token', 'created_at', 'updated_at'])
+        && data.user_id == userId
+        && data.user_id == request.auth.uid
+        && isStringBounded(data.gsat_exam_date, 20)
+        && data.daily_goal is number && data.daily_goal >= 1 && data.daily_goal <= 100
+        && data.notifications_enabled is bool
+        && isStringBounded(data.reminder_time, 10)
+        && data.reminder_frequency in ['daily', 'every_2_days', 'weekdays', 'off']
+        && data.theme_mode in ['light', 'dark', 'system']
+        && data.reduced_motion is bool
+        && isStringBounded(data.fcm_token, 500)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidSentence(data, sentenceId) {
+      return data.keys().hasAll(['sentence_id', 'user_id', 'source_type', 'question_text', 'original_answer', 'teacher_reference', 'image_storage_path', 'ocr_confidence', 'low_confidence_tokens', 'content_hash', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['sentence_id', 'user_id', 'source_type', 'question_text', 'original_answer', 'teacher_reference', 'image_storage_path', 'ocr_confidence', 'low_confidence_tokens', 'content_hash', 'created_at', 'updated_at'])
+        && data.sentence_id == sentenceId
+        && data.user_id == request.auth.uid
+        && data.source_type in ['exam_translation', 'cool_english_essay', 'manual_entry', 'gemini_import']
+        && isStringBounded(data.question_text, 2000)
+        && isNonEmptyStringBounded(data.original_answer, 5000)
+        && isStringBounded(data.teacher_reference, 2000)
+        && isStringBounded(data.image_storage_path, 500)
+        && data.ocr_confidence is number && data.ocr_confidence >= 0 && data.ocr_confidence <= 1
+        && isStringList(data.low_confidence_tokens, 50)
+        && isNonEmptyStringBounded(data.content_hash, 128)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidEssayRecord(data, essayId) {
+      return data.keys().hasAll(['essay_id', 'user_id', 'source_type', 'title', 'original_essay', 'raw_feedback', 'corrected_essay', 'comments', 'score_summary', 'rubric_dimensions', 'error_categories', 'suggestions', 'imported_at', 'content_hash', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['essay_id', 'user_id', 'source_type', 'title', 'original_essay', 'raw_feedback', 'corrected_essay', 'comments', 'score_summary', 'rubric_dimensions', 'error_categories', 'suggestions', 'imported_at', 'content_hash', 'created_at', 'updated_at'])
+        && data.essay_id == essayId
+        && data.user_id == request.auth.uid
+        && data.source_type in ['cool_english_essay', 'manual_entry', 'gemini_import']
+        && isNonEmptyStringBounded(data.title, 300)
+        && isNonEmptyStringBounded(data.original_essay, 15000)
+        && isStringBounded(data.raw_feedback, 15000)
+        && isStringBounded(data.corrected_essay, 15000)
+        && isStringBounded(data.comments, 5000)
+        && isStringBounded(data.score_summary, 500)
+        && isMapList(data.rubric_dimensions, 12)
+        && isStringList(data.error_categories, 20)
+        && isStringList(data.suggestions, 30)
+        && isNonEmptyStringBounded(data.imported_at, 40)
+        && isNonEmptyStringBounded(data.content_hash, 128)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidCorrection(data, correctionId) {
+      return data.keys().hasAll(['correction_id', 'user_id', 'source_sentence_id', 'source_type', 'estimated_score', 'max_score', 'score_disclaimer', 'reasoning', 'deduction_reasons', 'priority_improvements', 'gsat_reference_answer', 'basic_correction', 'advanced_correction', 'overall_feedback', 'is_fully_correct', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['correction_id', 'user_id', 'source_sentence_id', 'source_type', 'estimated_score', 'max_score', 'score_disclaimer', 'reasoning', 'deduction_reasons', 'priority_improvements', 'gsat_reference_answer', 'basic_correction', 'advanced_correction', 'overall_feedback', 'is_fully_correct', 'created_at', 'updated_at'])
+        && data.correction_id == correctionId
+        && data.user_id == request.auth.uid
+        && isValidId(data.source_sentence_id)
+        && data.source_type in ['exam_translation', 'cool_english_essay', 'manual_entry', 'gemini_import']
+        && (data.estimated_score == null || (data.estimated_score is number && data.estimated_score >= 0 && data.estimated_score <= 100))
+        && (data.max_score == null || (data.max_score is number && data.max_score >= 0 && data.max_score <= 100))
+        && isNonEmptyStringBounded(data.score_disclaimer, 300)
+        && isStringList(data.reasoning, 20)
+        && isStringList(data.deduction_reasons, 20)
+        && isStringList(data.priority_improvements, 20)
+        && isStringBounded(data.gsat_reference_answer, 5000)
+        && isNonEmptyStringBounded(data.basic_correction, 5000)
+        && isNonEmptyStringBounded(data.advanced_correction, 5000)
+        && isStringBounded(data.overall_feedback, 4000)
+        && data.is_fully_correct is bool
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidMistake(data, mistakeId) {
+      return data.keys().hasAll(['mistake_id', 'user_id', 'source_sentence_id', 'source_type', 'group_id', 'original_text', 'original_segment', 'corrected_text', 'corrected_segment', 'advanced_text', 'chinese_meaning', 'error_category', 'sub_category', 'error_explanation', 'grammar_rule', 'learning_tip', 'example_sentences', 'confidence', 'mastery_level', 'review_status', 'stability', 'difficulty', 'correct_dates', 'completed_typing', 'completed_application', 'completed_modes', 'mistake_count', 'last_reviewed_at', 'next_review_at', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['mistake_id', 'user_id', 'source_sentence_id', 'source_type', 'group_id', 'original_text', 'original_segment', 'corrected_text', 'corrected_segment', 'advanced_text', 'chinese_meaning', 'error_category', 'sub_category', 'error_explanation', 'grammar_rule', 'learning_tip', 'example_sentences', 'confidence', 'mastery_level', 'review_status', 'stability', 'difficulty', 'correct_dates', 'completed_typing', 'completed_application', 'completed_modes', 'mistake_count', 'last_reviewed_at', 'next_review_at', 'created_at', 'updated_at'])
+        && data.mistake_id == mistakeId
+        && data.user_id == request.auth.uid
+        && isValidId(data.source_sentence_id)
+        && data.source_type in ['exam_translation', 'cool_english_essay', 'manual_entry', 'gemini_import', 'pattern_practice']
+        && isValidId(data.group_id)
+        && isNonEmptyStringBounded(data.original_text, 2000)
+        && isStringBounded(data.original_segment, 500)
+        && isNonEmptyStringBounded(data.corrected_text, 2000)
+        && isStringBounded(data.corrected_segment, 500)
+        && isStringBounded(data.advanced_text, 2000)
+        && isStringBounded(data.chinese_meaning, 2000)
+        && isNonEmptyStringBounded(data.error_category, 80)
+        && isStringBounded(data.sub_category, 120)
+        && isNonEmptyStringBounded(data.error_explanation, 2000)
+        && isStringBounded(data.grammar_rule, 1000)
+        && isStringBounded(data.learning_tip, 1000)
+        && isMapList(data.example_sentences, 10)
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 1
+        && data.mastery_level is number && data.mastery_level >= 0 && data.mastery_level <= 100
+        && data.review_status in ['new', 'learning', 'reviewing', 'mastered']
+        && data.stability is number && data.stability >= 0
+        && data.difficulty is number && data.difficulty >= 0
+        && isStringList(data.correct_dates, 30)
+        && data.completed_typing is bool
+        && data.completed_application is bool
+        && isStringList(data.completed_modes, 10)
+        && data.mistake_count is number && data.mistake_count >= 1
+        && isStringBounded(data.last_reviewed_at, 50)
+        && isNonEmptyStringBounded(data.next_review_at, 50)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidMistakeGroup(data, groupId) {
+      return data.keys().hasAll(['group_id', 'user_id', 'error_category', 'title_zh', 'mistake_ids', 'source_types', 'total_occurrences', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['group_id', 'user_id', 'error_category', 'title_zh', 'mistake_ids', 'source_types', 'total_occurrences', 'created_at', 'updated_at'])
+        && data.group_id == groupId
+        && data.user_id == request.auth.uid
+        && isNonEmptyStringBounded(data.error_category, 80)
+        && isNonEmptyStringBounded(data.title_zh, 200)
+        && isStringList(data.mistake_ids, 200)
+        && isStringList(data.source_types, 10)
+        && data.total_occurrences is number && data.total_occurrences >= 0
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidQuizAttempt(data, attemptId) {
+      return data.keys().hasAll(['attempt_id', 'user_id', 'mistake_id', 'quiz_mode', 'prompt_text', 'user_answer', 'correct_answer', 'is_correct', 'response_time_ms', 'explanation_zh', 'mastery_before', 'mastery_after', 'attempted_at', 'created_at'])
+        && data.keys().hasOnly(['attempt_id', 'user_id', 'mistake_id', 'quiz_mode', 'prompt_text', 'user_answer', 'correct_answer', 'is_correct', 'response_time_ms', 'explanation_zh', 'mastery_before', 'mastery_after', 'attempted_at', 'created_at'])
+        && data.attempt_id == attemptId
+        && data.user_id == request.auth.uid
+        && isValidId(data.mistake_id)
+        && data.quiz_mode in ['translation', 'typing_correction', 'error_detection', 'new_application', 'multiple_choice']
+        && isNonEmptyStringBounded(data.prompt_text, 2000)
+        && isStringBounded(data.user_answer, 2000)
+        && isNonEmptyStringBounded(data.correct_answer, 2000)
+        && data.is_correct is bool
+        && data.response_time_ms is number && data.response_time_ms >= 0
+        && isStringBounded(data.explanation_zh, 2000)
+        && data.mastery_before is number && data.mastery_before >= 0 && data.mastery_before <= 100
+        && data.mastery_after is number && data.mastery_after >= 0 && data.mastery_after <= 100
+        && isNonEmptyStringBounded(data.attempted_at, 50)
+        && data.created_at is timestamp;
+    }
+
+    function isValidReviewSchedule(data, scheduleId) {
+      return data.keys().hasAll(['schedule_id', 'user_id', 'mistake_id', 'next_review_at', 'interval_days', 'stability', 'difficulty', 'retrievability', 'status', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['schedule_id', 'user_id', 'mistake_id', 'next_review_at', 'interval_days', 'stability', 'difficulty', 'retrievability', 'status', 'created_at', 'updated_at'])
+        && data.schedule_id == scheduleId
+        && data.user_id == request.auth.uid
+        && isValidId(data.mistake_id)
+        && isNonEmptyStringBounded(data.next_review_at, 50)
+        && data.interval_days is number && data.interval_days >= 0
+        && data.stability is number && data.stability >= 0
+        && data.difficulty is number && data.difficulty >= 0
+        && data.retrievability is number && data.retrievability >= 0 && data.retrievability <= 1
+        && data.status in ['due', 'upcoming', 'overdue', 'mastered_check']
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidStudySession(data, sessionId) {
+      return data.keys().hasAll(['session_id', 'user_id', 'date_key', 'duration_seconds', 'reviewed_count', 'quizzes_completed', 'patterns_practiced', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['session_id', 'user_id', 'date_key', 'duration_seconds', 'reviewed_count', 'quizzes_completed', 'patterns_practiced', 'created_at', 'updated_at'])
+        && data.session_id == sessionId
+        && data.user_id == request.auth.uid
+        && isNonEmptyStringBounded(data.date_key, 20)
+        && data.duration_seconds is number && data.duration_seconds >= 0
+        && data.reviewed_count is number && data.reviewed_count >= 0
+        && data.quizzes_completed is number && data.quizzes_completed >= 0
+        && data.patterns_practiced is number && data.patterns_practiced >= 0
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidNotificationItem(data, notificationId) {
+      return data.keys().hasAll(['notification_id', 'user_id', 'type', 'title', 'body', 'is_read', 'scheduled_for', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['notification_id', 'user_id', 'type', 'title', 'body', 'is_read', 'scheduled_for', 'created_at', 'updated_at'])
+        && data.notification_id == notificationId
+        && data.user_id == request.auth.uid
+        && data.type in ['daily_reminder', 'due_review', 'overdue_review', 'weekly_report']
+        && isNonEmptyStringBounded(data.title, 200)
+        && isNonEmptyStringBounded(data.body, 1000)
+        && data.is_read is bool
+        && isNonEmptyStringBounded(data.scheduled_for, 50)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidPatternPractice(data, practiceId) {
+      return data.keys().hasAll(['practice_id', 'user_id', 'pattern_name', 'pattern_formula', 'practice_mode', 'prompt_text', 'user_sentence', 'is_passed', 'feedback_zh', 'corrected_sentence', 'linked_error_category', 'practiced_at', 'created_at'])
+        && data.keys().hasOnly(['practice_id', 'user_id', 'pattern_name', 'pattern_formula', 'practice_mode', 'prompt_text', 'user_sentence', 'is_passed', 'feedback_zh', 'corrected_sentence', 'linked_error_category', 'practiced_at', 'created_at'])
+        && data.practice_id == practiceId
+        && data.user_id == request.auth.uid
+        && isNonEmptyStringBounded(data.pattern_name, 200)
+        && isStringBounded(data.pattern_formula, 300)
+        && data.practice_mode in ['lesson', 'zh_to_en', 'situational', 'rewrite', 'advanced_apply', 'mixed_quiz']
+        && isNonEmptyStringBounded(data.prompt_text, 2000)
+        && isStringBounded(data.user_sentence, 2000)
+        && data.is_passed is bool
+        && isStringBounded(data.feedback_zh, 3000)
+        && isStringBounded(data.corrected_sentence, 2000)
+        && isStringBounded(data.linked_error_category, 80)
+        && isNonEmptyStringBounded(data.practiced_at, 50)
+        && data.created_at is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updated_at']);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && isValidId(docId) && isVerifiedUser() && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().created_at == request.time
+          && incoming().updated_at == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isVerifiedUser() && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().created_at == existing().created_at
+          && incoming().updated_at == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updated_at']);
+        allow delete: if false;
+      }
+    }
+
+    match /user_settings/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().user_id == existing().user_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['gsat_exam_date', 'daily_goal', 'notifications_enabled', 'reminder_time', 'reminder_frequency', 'theme_mode', 'reduced_motion', 'fcm_token', 'updated_at']);
+      allow delete: if false;
+    }
+
+    match /sentences/{sentenceId} {
+      allow get: if isValidId(sentenceId) && isSignedIn() && existing().user_id == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(sentenceId) && isVerifiedUser()
+        && isValidSentence(incoming(), sentenceId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(sentenceId) && isVerifiedUser() && existing().user_id == request.auth.uid
+        && isValidSentence(incoming(), sentenceId)
+        && incoming().user_id == existing().user_id
+        && incoming().sentence_id == existing().sentence_id
+        && incoming().original_answer == existing().original_answer
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['question_text', 'teacher_reference', 'updated_at']);
+      allow delete: if isValidId(sentenceId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /essay_records/{essayId} {
+      allow get: if isValidId(essayId) && isSignedIn() && existing().user_id == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(essayId) && isVerifiedUser()
+        && isValidEssayRecord(incoming(), essayId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(essayId) && isVerifiedUser() && existing().user_id == request.auth.uid
+        && isValidEssayRecord(incoming(), essayId)
+        && incoming().user_id == existing().user_id
+        && incoming().essay_id == existing().essay_id
+        && incoming().original_essay == existing().original_essay
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'comments', 'updated_at']);
+      allow delete: if isValidId(essayId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /corrections/{correctionId} {
+      allow get: if isValidId(correctionId) && isSignedIn() && existing().user_id == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(correctionId) && isVerifiedUser()
+        && isValidCorrection(incoming(), correctionId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(correctionId) && isVerifiedUser() && existing().user_id == request.auth.uid
+        && isValidCorrection(incoming(), correctionId)
+        && incoming().user_id == existing().user_id
+        && incoming().correction_id == existing().correction_id
+        && incoming().source_sentence_id == existing().source_sentence_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['overall_feedback', 'updated_at']);
+      allow delete: if isValidId(correctionId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /mistakes/{mistakeId} {
+      allow get: if isValidId(mistakeId) && isSignedIn() && existing().user_id == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(mistakeId) && isVerifiedUser()
+        && isValidMistake(incoming(), mistakeId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(mistakeId) && isVerifiedUser() && existing().user_id == request.auth.uid
+        && isValidMistake(incoming(), mistakeId)
+        && incoming().user_id == existing().user_id
+        && incoming().mistake_id == existing().mistake_id
+        && incoming().source_sentence_id == existing().source_sentence_id
+        && incoming().original_text == existing().original_text
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'mastery_level', 'review_status', 'stability', 'difficulty',
+          'correct_dates', 'completed_typing', 'completed_application',
+          'completed_modes', 'mistake_count', 'last_reviewed_at',
+          'next_review_at', 'group_id', 'updated_at'
+        ]);
+      allow delete: if isValidId(mistakeId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /mistake_groups/{groupId} {
+      allow get: if isValidId(groupId) && isSignedIn() && (resource == null || existing().user_id == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(groupId) && isVerifiedUser()
+        && isValidMistakeGroup(incoming(), groupId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(groupId) && isVerifiedUser() && existing().user_id == request.auth.uid
+        && isValidMistakeGroup(incoming(), groupId)
+        && incoming().user_id == existing().user_id
+        && incoming().group_id == existing().group_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['mistake_ids', 'source_types', 'total_occurrences', 'title_zh', 'updated_at']);
+      allow delete: if isValidId(groupId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /quiz_attempts/{attemptId} {
+      allow get: if isValidId(attemptId) && isSignedIn() && existing().user_id == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(attemptId) && isVerifiedUser()
+        && isValidQuizAttempt(incoming(), attemptId)
+        && incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isValidId(attemptId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /review_schedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && isSignedIn() && (resource == null || existing().user_id == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(scheduleId) && isVerifiedUser()
+        && isValidReviewSchedule(incoming(), scheduleId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(scheduleId) && isVerifiedUser() && existing().user_id == request.auth.uid
+        && isValidReviewSchedule(incoming(), scheduleId)
+        && incoming().user_id == existing().user_id
+        && incoming().schedule_id == existing().schedule_id
+        && incoming().mistake_id == existing().mistake_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['next_review_at', 'interval_days', 'stability', 'difficulty', 'retrievability', 'status', 'updated_at']);
+      allow delete: if isValidId(scheduleId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /study_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isSignedIn() && (resource == null || existing().user_id == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(sessionId) && isVerifiedUser()
+        && isValidStudySession(incoming(), sessionId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(sessionId) && isVerifiedUser() && existing().user_id == request.auth.uid
+        && isValidStudySession(incoming(), sessionId)
+        && incoming().user_id == existing().user_id
+        && incoming().session_id == existing().session_id
+        && incoming().date_key == existing().date_key
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['duration_seconds', 'reviewed_count', 'quizzes_completed', 'patterns_practiced', 'updated_at']);
+      allow delete: if isValidId(sessionId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && existing().user_id == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(notificationId) && isVerifiedUser()
+        && isValidNotificationItem(incoming(), notificationId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isValidId(notificationId) && isVerifiedUser() && existing().user_id == request.auth.uid
+        && isValidNotificationItem(incoming(), notificationId)
+        && incoming().user_id == existing().user_id
+        && incoming().notification_id == existing().notification_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['is_read', 'updated_at']);
+      allow delete: if isValidId(notificationId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+
+    match /pattern_practices/{practiceId} {
+      allow get: if isValidId(practiceId) && isSignedIn() && existing().user_id == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isValidId(practiceId) && isVerifiedUser()
+        && isValidPatternPractice(incoming(), practiceId)
+        && incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isValidId(practiceId) && isVerifiedUser() && existing().user_id == request.auth.uid;
+    }
+  }
+}

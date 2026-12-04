@@ -1,0 +1,322 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public/non-PII user identity metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["student"] },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "created_at", "updated_at"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for user email.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "created_at", "updated_at"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User-configurable GSAT exam date, notification preferences, theme, and learning goals.",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gsat_exam_date": { "type": "string", "maxLength": 20 },
+        "daily_goal": { "type": "number" },
+        "notifications_enabled": { "type": "boolean" },
+        "reminder_time": { "type": "string", "maxLength": 10 },
+        "reminder_frequency": { "type": "string", "enum": ["daily", "every_2_days", "weekdays", "off"] },
+        "theme_mode": { "type": "string", "enum": ["light", "dark", "system"] },
+        "reduced_motion": { "type": "boolean" },
+        "fcm_token": { "type": "string", "maxLength": 500 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["user_id", "gsat_exam_date", "daily_goal", "notifications_enabled", "reminder_time", "reminder_frequency", "theme_mode", "reduced_motion", "created_at", "updated_at"]
+    },
+    "SentenceRecord": {
+      "title": "SentenceRecord",
+      "description": "Original handwritten translation or entered sentence preserved verbatim.",
+      "type": "object",
+      "properties": {
+        "sentence_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source_type": { "type": "string", "enum": ["exam_translation", "cool_english_essay", "manual_entry", "gemini_import"] },
+        "question_text": { "type": "string", "maxLength": 2000 },
+        "original_answer": { "type": "string", "maxLength": 5000 },
+        "teacher_reference": { "type": "string", "maxLength": 2000 },
+        "image_storage_path": { "type": "string", "maxLength": 500 },
+        "ocr_confidence": { "type": "number" },
+        "low_confidence_tokens": { "type": "array" },
+        "content_hash": { "type": "string", "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sentence_id", "user_id", "source_type", "question_text", "original_answer", "ocr_confidence", "low_confidence_tokens", "content_hash", "created_at", "updated_at"]
+    },
+    "EssayRecord": {
+      "title": "EssayRecord",
+      "description": "Cool English essay correction record preserving original essay, feedback, and revised draft.",
+      "type": "object",
+      "properties": {
+        "essay_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source_type": { "type": "string", "enum": ["cool_english_essay", "manual_entry", "gemini_import"] },
+        "title": { "type": "string", "maxLength": 300 },
+        "original_essay": { "type": "string", "maxLength": 15000 },
+        "raw_feedback": { "type": "string", "maxLength": 15000 },
+        "corrected_essay": { "type": "string", "maxLength": 15000 },
+        "comments": { "type": "string", "maxLength": 5000 },
+        "score_summary": { "type": "string", "maxLength": 500 },
+        "rubric_dimensions": { "type": "array" },
+        "error_categories": { "type": "array" },
+        "suggestions": { "type": "array" },
+        "imported_at": { "type": "string", "maxLength": 40 },
+        "content_hash": { "type": "string", "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["essay_id", "user_id", "source_type", "title", "original_essay", "corrected_essay", "imported_at", "content_hash", "created_at", "updated_at"]
+    },
+    "CorrectionRecord": {
+      "title": "CorrectionRecord",
+      "description": "Structured AI grading and teaching feedback linked to a source sentence.",
+      "type": "object",
+      "properties": {
+        "correction_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source_sentence_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source_type": { "type": "string", "enum": ["exam_translation", "cool_english_essay", "manual_entry", "gemini_import"] },
+        "score_disclaimer": { "type": "string", "maxLength": 300 },
+        "reasoning": { "type": "array" },
+        "deduction_reasons": { "type": "array" },
+        "priority_improvements": { "type": "array" },
+        "gsat_reference_answer": { "type": "string", "maxLength": 5000 },
+        "basic_correction": { "type": "string", "maxLength": 5000 },
+        "advanced_correction": { "type": "string", "maxLength": 5000 },
+        "overall_feedback": { "type": "string", "maxLength": 4000 },
+        "is_fully_correct": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["correction_id", "user_id", "source_sentence_id", "source_type", "score_disclaimer", "reasoning", "basic_correction", "advanced_correction", "overall_feedback", "is_fully_correct", "created_at", "updated_at"]
+    },
+    "MistakeRecord": {
+      "title": "MistakeRecord",
+      "description": "Individual tracked grammar/vocabulary mistake with FSRS scheduling state.",
+      "type": "object",
+      "properties": {
+        "mistake_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source_sentence_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source_type": { "type": "string", "enum": ["exam_translation", "cool_english_essay", "manual_entry", "gemini_import", "pattern_practice"] },
+        "group_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "original_text": { "type": "string", "maxLength": 2000 },
+        "original_segment": { "type": "string", "maxLength": 500 },
+        "corrected_text": { "type": "string", "maxLength": 2000 },
+        "corrected_segment": { "type": "string", "maxLength": 500 },
+        "advanced_text": { "type": "string", "maxLength": 2000 },
+        "chinese_meaning": { "type": "string", "maxLength": 2000 },
+        "error_category": { "type": "string", "maxLength": 80 },
+        "sub_category": { "type": "string", "maxLength": 120 },
+        "error_explanation": { "type": "string", "maxLength": 2000 },
+        "grammar_rule": { "type": "string", "maxLength": 1000 },
+        "learning_tip": { "type": "string", "maxLength": 1000 },
+        "example_sentences": { "type": "array" },
+        "confidence": { "type": "number" },
+        "mastery_level": { "type": "number" },
+        "review_status": { "type": "string", "enum": ["new", "learning", "reviewing", "mastered"] },
+        "stability": { "type": "number" },
+        "difficulty": { "type": "number" },
+        "correct_dates": { "type": "array" },
+        "completed_typing": { "type": "boolean" },
+        "completed_application": { "type": "boolean" },
+        "completed_modes": { "type": "array" },
+        "mistake_count": { "type": "number" },
+        "last_reviewed_at": { "type": "string", "maxLength": 50 },
+        "next_review_at": { "type": "string", "maxLength": 50 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mistake_id", "user_id", "source_sentence_id", "source_type", "group_id", "original_text", "corrected_text", "chinese_meaning", "error_category", "error_explanation", "mastery_level", "review_status", "stability", "difficulty", "mistake_count", "next_review_at", "created_at", "updated_at"]
+    },
+    "MistakeGroup": {
+      "title": "MistakeGroup",
+      "description": "Cross-source grammar weakness group linking mistakes across translation and essay records.",
+      "type": "object",
+      "properties": {
+        "group_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "error_category": { "type": "string", "maxLength": 80 },
+        "title_zh": { "type": "string", "maxLength": 200 },
+        "mistake_ids": { "type": "array" },
+        "source_types": { "type": "array" },
+        "total_occurrences": { "type": "number" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["group_id", "user_id", "error_category", "title_zh", "mistake_ids", "source_types", "total_occurrences", "created_at", "updated_at"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Individual quiz answer attempt with mode, correctness, and mastery delta.",
+      "type": "object",
+      "properties": {
+        "attempt_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mistake_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "quiz_mode": { "type": "string", "enum": ["translation", "typing_correction", "error_detection", "new_application", "multiple_choice"] },
+        "prompt_text": { "type": "string", "maxLength": 2000 },
+        "user_answer": { "type": "string", "maxLength": 2000 },
+        "correct_answer": { "type": "string", "maxLength": 2000 },
+        "is_correct": { "type": "boolean" },
+        "response_time_ms": { "type": "number" },
+        "explanation_zh": { "type": "string", "maxLength": 2000 },
+        "mastery_before": { "type": "number" },
+        "mastery_after": { "type": "number" },
+        "attempted_at": { "type": "string", "maxLength": 50 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["attempt_id", "user_id", "mistake_id", "quiz_mode", "user_answer", "correct_answer", "is_correct", "response_time_ms", "mastery_before", "mastery_after", "attempted_at", "created_at"]
+    },
+    "ReviewSchedule": {
+      "title": "ReviewSchedule",
+      "description": "FSRS-inspired per-mistake review schedule record.",
+      "type": "object",
+      "properties": {
+        "schedule_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mistake_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "next_review_at": { "type": "string", "maxLength": 50 },
+        "interval_days": { "type": "number" },
+        "stability": { "type": "number" },
+        "difficulty": { "type": "number" },
+        "retrievability": { "type": "number" },
+        "status": { "type": "string", "enum": ["due", "upcoming", "overdue", "mastered_check"] },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schedule_id", "user_id", "mistake_id", "next_review_at", "interval_days", "stability", "difficulty", "retrievability", "status", "created_at", "updated_at"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Daily study duration and completed review activity count.",
+      "type": "object",
+      "properties": {
+        "session_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date_key": { "type": "string", "maxLength": 20 },
+        "duration_seconds": { "type": "number" },
+        "reviewed_count": { "type": "number" },
+        "quizzes_completed": { "type": "number" },
+        "patterns_practiced": { "type": "number" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["session_id", "user_id", "date_key", "duration_seconds", "reviewed_count", "quizzes_completed", "patterns_practiced", "created_at", "updated_at"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User review reminder and weekly report notification record.",
+      "type": "object",
+      "properties": {
+        "notification_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["daily_reminder", "due_review", "overdue_review", "weekly_report"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 1000 },
+        "is_read": { "type": "boolean" },
+        "scheduled_for": { "type": "string", "maxLength": 50 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["notification_id", "user_id", "type", "title", "body", "is_read", "scheduled_for", "created_at", "updated_at"]
+    },
+    "PatternPractice": {
+      "title": "PatternPractice",
+      "description": "New sentence pattern application practice log.",
+      "type": "object",
+      "properties": {
+        "practice_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pattern_name": { "type": "string", "maxLength": 200 },
+        "pattern_formula": { "type": "string", "maxLength": 300 },
+        "practice_mode": { "type": "string", "enum": ["lesson", "zh_to_en", "situational", "rewrite", "advanced_apply", "mixed_quiz"] },
+        "prompt_text": { "type": "string", "maxLength": 2000 },
+        "user_sentence": { "type": "string", "maxLength": 2000 },
+        "is_passed": { "type": "boolean" },
+        "feedback_zh": { "type": "string", "maxLength": 3000 },
+        "corrected_sentence": { "type": "string", "maxLength": 2000 },
+        "linked_error_category": { "type": "string", "maxLength": 80 },
+        "practiced_at": { "type": "string", "maxLength": 50 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["practice_id", "user_id", "pattern_name", "practice_mode", "prompt_text", "user_sentence", "is_passed", "feedback_zh", "practiced_at", "created_at"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document owned by userId."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII subcollection for user email."
+    },
+    "/user_settings/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user GSAT countdown, notification, and display preferences."
+    },
+    "/sentences/{sentenceId}": {
+      "schema": { "$ref": "#/entities/SentenceRecord" },
+      "description": "User's original translation sentences and OCR captures."
+    },
+    "/essay_records/{essayId}": {
+      "schema": { "$ref": "#/entities/EssayRecord" },
+      "description": "Cool English essay correction imports and draft comparisons."
+    },
+    "/corrections/{correctionId}": {
+      "schema": { "$ref": "#/entities/CorrectionRecord" },
+      "description": "AI grading and structured correction results."
+    },
+    "/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/MistakeRecord" },
+      "description": "Individual tracked English grammar/vocab mistakes."
+    },
+    "/mistake_groups/{groupId}": {
+      "schema": { "$ref": "#/entities/MistakeGroup" },
+      "description": "Cross-source grammar weakness clusters."
+    },
+    "/quiz_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Quiz attempt logs for analytics and mastery checks."
+    },
+    "/review_schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ReviewSchedule" },
+      "description": "FSRS review schedule entries per mistake."
+    },
+    "/study_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Daily study session metrics."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User reminder notifications."
+    },
+    "/pattern_practices/{practiceId}": {
+      "schema": { "$ref": "#/entities/PatternPractice" },
+      "description": "New sentence pattern practice attempts."
+    }
+  }
+}
