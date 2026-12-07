@@ -26,8 +26,8 @@ export default defineConfig(() => {
           name: 'SentenceBloom',
           short_name: 'SentenceBlm',
           description: '個人化 AI 英文學測翻譯訂正、作文弱點追蹤、新句型應用與 FSRS 智慧複習系統',
-          theme_color: '#E9E4D8',
-          background_color: '#E9E4D8',
+          theme_color: '#FFFFFF',
+          background_color: '#FFFFFF',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: '/',
@@ -138,7 +138,7 @@ export default defineConfig(() => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(import.meta.dirname, '.'),
+        '@': path.resolve(import.meta.dirname, 'src'),
       },
     },
     server: {

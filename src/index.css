@@ -2,34 +2,39 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #E9E4D8;
-  --foreground: #1E1E1E;
-  --card: #F4EFE4;
-  --card-foreground: #1E1E1E;
-  --popover: #F4EFE4;
-  --popover-foreground: #1E1E1E;
-  --primary: #2E2E2E;
-  --primary-foreground: #F4EFE4;
-  --secondary: #D8D2C4;
-  --secondary-foreground: #1E1E1E;
-  --muted: #DDD6C8;
-  --muted-foreground: #5E5A52;
-  --accent: #D8D2C4;
-  --accent-foreground: #1E1E1E;
-  --destructive: #F26A4B;
+  --chart-1: #3264CC;
+  --chart-2: #172033;
+  --chart-3: #657693;
+  --chart-4: #839DCC;
+  --chart-5: #BBCDEA;
+  --background: #FFFFFF;
+  --foreground: #172033;
+  --card: #FFFFFF;
+  --card-foreground: #172033;
+  --popover: #FFFFFF;
+  --popover-foreground: #172033;
+  --primary: #174CBA;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EDF3FF;
+  --secondary-foreground: #20448D;
+  --muted: #F1F4F9;
+  --muted-foreground: #52617A;
+  --accent: #F5F8FE;
+  --accent-foreground: #20448D;
+  --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
-  --border: #CFC8B8;
-  --input: #CFC8B8;
-  --ring: #2E2E2E;
+  --border: #DBE2ED;
+  --input: #C9D3E2;
+  --ring: #3366CF;
 
-  --sidebar: #E3DDCF;
-  --sidebar-foreground: #1E1E1E;
-  --sidebar-primary: #2E2E2E;
-  --sidebar-primary-foreground: #F4EFE4;
-  --sidebar-accent: #D6CEBE;
-  --sidebar-accent-foreground: #1E1E1E;
-  --sidebar-border: #CBC3B2;
-  --sidebar-ring: #2E2E2E;
+  --sidebar: #FBFCFF;
+  --sidebar-foreground: #172033;
+  --sidebar-primary: #DCE8FF;
+  --sidebar-primary-foreground: #17458E;
+  --sidebar-accent: #EFF4FC;
+  --sidebar-accent-foreground: #172033;
+  --sidebar-border: #E1E7F0;
+  --sidebar-ring: #3366CF;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans TC', sans-serif;
   --font-serif: 'Playfair Display', Georgia, serif;
@@ -219,61 +224,6 @@ body {
   pointer-events: none;
 }
 
-/* Magic-UI Inspired Rainbow Button */
-@keyframes rainbowShift {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 200% 50%;
-  }
-}
-
-.rainbow-btn {
-  --rainbow-speed: 2.6s;
-  position: relative;
-  border: 2px solid transparent;
-  background-clip: padding-box, border-box;
-  background-origin: padding-box, border-box;
-  background-image:
-    linear-gradient(var(--primary), var(--primary)),
-    linear-gradient(
-      90deg,
-      #ff3b30,
-      #ff9500,
-      #ffcc00,
-      #34c759,
-      #00c7be,
-      #007aff,
-      #af52de,
-      #ff2d55,
-      #ff3b30
-    );
-  background-size: 100% 100%, 200% 100%;
-  animation: rainbowShift var(--rainbow-speed) linear infinite;
-  color: var(--primary-foreground);
-  box-shadow:
-    0 6px 20px -4px rgba(0, 122, 255, 0.28),
-    0 2px 10px -2px rgba(175, 82, 222, 0.22);
-  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.2s ease;
-}
-
-.rainbow-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow:
-    0 10px 26px -4px rgba(0, 122, 255, 0.36),
-    0 4px 14px -2px rgba(52, 199, 89, 0.28);
-}
-
-.rainbow-btn:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-.rainbow-btn:disabled {
-  opacity: 0.55;
-  animation: none;
-}
-
 /* Typewriter caret */
 @keyframes caretBlink {
   0%, 49% {
@@ -311,4 +261,8 @@ body {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+@media (max-width: 767px) {
+  .app-main { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
 }
