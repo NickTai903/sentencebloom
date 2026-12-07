@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/liquid-glass';
 import React from 'react';
 
 interface ErrorBoundaryState {
@@ -30,13 +31,13 @@ export class ErrorBoundary extends React.Component<
             <p className="text-sm text-[var(--muted-foreground)] leading-relaxed break-words">
               {this.state.message}
             </p>
-            <button
+            <GlassButton size="md" material="tinted"
               type="button"
               onClick={() => window.location.reload()}
               className="px-4 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium cursor-pointer"
             >
               重新載入頁面
-            </button>
+            </GlassButton>
           </div>
         </div>
       );

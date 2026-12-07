@@ -1,4 +1,5 @@
-import { GlassActionButton, GlassButton, GlassTabs } from '@/components/liquid-glass';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
+import { GlassActionButton, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassTabs } from '@/components/liquid-glass';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -663,9 +664,9 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                   上傳後自動將長邊縮放至 1024px 以內 JPEG（品質 0.8）並提高手寫對比度，支援一鍵 90° 轉正與框選裁切。
                 </p>
               </div>
-              {serverHealth && !serverHealth.geminiConfigured && (
+              {serverHealth && !serverHealth.aiConfigured && (
                 <span className="text-xs text-[var(--destructive)]">
-                  尚未偵測到伺服器 GEMINI_API_KEY
+                  尚未偵測到伺服器 AI API 金鑰
                 </span>
               )}
             </div>
@@ -765,64 +766,38 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                       </div>
 
                       {/* Quick 1-click Rotate 90° CCW/CW & Crop */}
-                      <div className="grid grid-cols-3 gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void handleQuickRotate(img, -90)}
-                          disabled={isBusy || isAiRunning}
-                          className="min-h-[42px] px-2 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                          <span>左轉90°</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleQuickRotate(img, 90)}
-                          disabled={isBusy || isAiRunning}
-                          className="min-h-[42px] px-2 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
-                        >
-                          <RotateCw className="w-3.5 h-3.5 shrink-0" />
-                          <span>右轉90°</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCropTarget(img)}
-                          disabled={isBusy || isAiRunning}
-                          className="min-h-[42px] px-2 py-1.5 rounded-lg bg-[var(--secondary)] text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
-                        >
-                          <Crop className="w-3.5 h-3.5 shrink-0" />
-                          <span>框選裁切</span>
-                        </button>
-                      </div>
+                      <GlassButtonGroup aria-label={`照片 ${idx + 1} 編輯`} size="lg">
+                        <GlassButtonGroupItem aria-label="向左旋轉 90 度" onClick={() => void handleQuickRotate(img, -90)} disabled={isBusy || isAiRunning}><RotateCcw /></GlassButtonGroupItem>
+                        <GlassButtonGroupItem aria-label="向右旋轉 90 度" onClick={() => void handleQuickRotate(img, 90)} disabled={isBusy || isAiRunning}><RotateCw /></GlassButtonGroupItem>
+                        <GlassButtonGroupItem aria-label="框選裁切" onClick={() => setCropTarget(img)} disabled={isBusy || isAiRunning}><Crop /></GlassButtonGroupItem>
+                      </GlassButtonGroup>
 
                       {/* Role select & delete */}
                       <div className="flex items-center justify-between gap-2">
-                        <select
+                        <GlassSelect
+                          label={`照片 ${idx + 1} 類型`}
                           value={img.role}
-                          aria-label={`照片 ${idx + 1} 類型`}
-                          onChange={(e) =>
-                            setImages((prev) =>
-                              prev.map((item) =>
-                                item.id === img.id
-                                  ? { ...item, role: e.target.value as PreviewImage['role'] }
-                                  : item
-                              )
-                            )
-                          }
-                          className="flex-1 min-h-[44px] px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs"
-                        >
-                          <option value="answer">手寫英文答案照片</option>
-                          <option value="question">中文題目照片</option>
-                          <option value="reference">老師參考答案照片</option>
-                        </select>
-                        <button
+                          disabled={isAiRunning || compressing}
+                          className="min-w-0 flex-1"
+                          onValueChange={(role) => {
+                            if (role === 'answer' || role === 'question' || role === 'reference') {
+                              setImages((previous) => previous.map((image) => image.id === img.id ? { ...image, role } : image));
+                            }
+                          }}
+                          options={[
+                            { value: 'answer', label: '手寫英文答案' },
+                            { value: 'question', label: '中文題目' },
+                            { value: 'reference', label: '老師參考答案' },
+                          ]}
+                        />
+                        <GlassButton size="md" material="tinted"
                           type="button"
                           onClick={() => handleRemoveImage(img.id)}
                           aria-label={`移除照片 ${idx + 1}`}
                           className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--destructive)] cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </GlassButton>
                       </div>
                     </div>
                   );
@@ -988,19 +963,19 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                             aria-label="修改辨識單字"
                             className="w-32 min-h-[40px] px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--primary)] text-sm font-mono-data"
                           />
-                          <button
+                          <GlassButton size="md" material="tinted"
                             type="button"
                             onClick={() => handleApplyTokenEdit(idx)}
                             className="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer"
                           >
                             確定
-                          </button>
+                          </GlassButton>
                         </div>
                       );
                     }
 
                     return (
-                      <button
+                      <GlassButton size="md" material="tinted"
                         key={`${idx}_${tok}`}
                         type="button"
                         onClick={() => {
@@ -1014,7 +989,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                         }`}
                       >
                         {tok}
-                      </button>
+                      </GlassButton>
                     );
                   })}
                 </div>
@@ -1072,14 +1047,14 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               <div className="p-3.5 rounded-xl text-xs leading-relaxed border border-[var(--diff-error-border)] bg-[var(--diff-error-bg)] text-[var(--diff-error-fg)] flex items-center justify-between gap-3">
                 <span>{uploadError}</span>
                 {lastRunMode && (
-                  <button
+                  <GlassButton size="md" material="tinted"
                     type="button"
                     onClick={() => void handleRunAiStream(lastRunMode)}
                     className="shrink-0 min-h-[40px] px-2.5 inline-flex items-center gap-1 underline font-medium cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     重試
-                  </button>
+                  </GlassButton>
                 )}
               </div>
             )}
@@ -1190,14 +1165,14 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                 </div>
               )}
 
-              <button
+              <GlassButton size="lg" material="tinted"
                 type="button"
                 onClick={() => void handleSaveGraded()}
                 className="min-h-[48px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>確認並儲存至錯題資料庫</span>
-              </button>
+              </GlassButton>
             </section>
           )}
         </div>
@@ -1244,7 +1219,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                 {ceImages.map((img, i) => (
                   <div key={img.id} className="relative w-32 h-24 rounded-xl overflow-hidden border border-[var(--border)]">
                     <img src={img.previewUrl} alt={`Cool English 截圖 ${i + 1}`} className="w-full h-full object-cover" />
-                    <button
+                    <GlassButton size="md" material="tinted"
                       type="button"
                       onClick={() => {
                         URL.revokeObjectURL(img.previewUrl);
@@ -1254,7 +1229,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                       className="absolute top-1 right-1 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md bg-black/65 text-white cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </GlassButton>
                   </div>
                 ))}
               </div>
@@ -1334,13 +1309,13 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
             )}
 
             <div className="flex flex-wrap gap-3">
-              <button
+              <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={handlePreviewCoolEnglishLocal}
                 className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium cursor-pointer"
               >
                 預覽對照並自動擷取錯誤
-              </button>
+              </GlassButton>
               <GlassActionButton
                 size="lg"
                 material="tinted"
@@ -1393,14 +1368,14 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                 </div>
               )}
 
-              <button
+              <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={() => void handleSaveCoolEnglish()}
                 className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>確認儲存至統一錯誤資料庫</span>
-              </button>
+              </GlassButton>
             </section>
           )}
         </div>
@@ -1421,14 +1396,14 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold">指令 A：Gemini JSON 批改專用指令</span>
-                  <button
+                  <GlassButton size="md" material="tinted"
                     type="button"
                     onClick={() => void handleCopyPrompt('json')}
                     className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     {copiedPrompt === 'json' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedPrompt === 'json' ? '已複製' : '複製指令'}
-                  </button>
+                  </GlassButton>
                 </div>
                 <pre className="text-xs font-mono-data text-[var(--muted-foreground)] whitespace-pre-wrap max-h-36 overflow-y-auto">
                   {GEMINI_JSON_PROMPT}
@@ -1438,14 +1413,14 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold">指令 B：Gemini App 手寫照片專用提示詞</span>
-                  <button
+                  <GlassButton size="md" material="tinted"
                     type="button"
                     onClick={() => void handleCopyPrompt('photo')}
                     className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     {copiedPrompt === 'photo' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedPrompt === 'photo' ? '已複製' : '複製提示詞'}
-                  </button>
+                  </GlassButton>
                 </div>
                 <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
                   {GEMINI_APP_PHOTO_PROMPT}
@@ -1516,14 +1491,14 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                 </div>
               )}
 
-              <button
+              <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={() => void handleConfirmGeminiImport()}
                 className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>確認匯入並存入資料庫</span>
-              </button>
+              </GlassButton>
             </section>
           )}
 

@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/liquid-glass';
 import React, { useMemo, useState } from 'react';
 import { BarChart3, Layers, Loader2, Sparkles } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
@@ -136,7 +137,7 @@ export const AnalyticsPage: React.FC = () => {
           </p>
         </div>
 
-        <button
+        <GlassButton size="md" material="tinted"
           type="button"
           onClick={() => void handleGenerateAiWeaknessReport()}
           disabled={aiLoading || data.mistakes.length === 0}
@@ -144,7 +145,7 @@ export const AnalyticsPage: React.FC = () => {
         >
           {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
           <span>生成 AI 個人化文法微課程</span>
-        </button>
+        </GlassButton>
       </div>
 
       {aiError && (

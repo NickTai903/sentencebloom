@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/liquid-glass';
 import React, { useState } from 'react';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { Bell, CheckCircle2, Download, Save, Upload } from 'lucide-react';
@@ -226,14 +227,14 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <GlassButton size="md" material="tinted"
               type="button"
               onClick={() => void handleRequestBrowserPush()}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--secondary)] text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
             >
               <Bell className="w-4 h-4" />
               測試與授權瀏覽器 / Android 推播通知
-            </button>
+            </GlassButton>
             {notifPermissionMsg && (
               <span className="text-xs text-[var(--muted-foreground)]">{notifPermissionMsg}</span>
             )}
@@ -254,13 +255,13 @@ export const SettingsPage: React.FC = () => {
           </div>
         )}
 
-        <button
+        <GlassButton size="md" material="tinted"
           type="submit"
           className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
         >
           <Save className="w-4 h-4" />
           <span>儲存系統設定</span>
-        </button>
+        </GlassButton>
       </form>
 
       {/* Notification Inbox */}
@@ -275,13 +276,13 @@ export const SettingsPage: React.FC = () => {
                   <div className="text-xs text-[var(--muted-foreground)]">{n.body}</div>
                 </div>
                 {!n.is_read && (
-                  <button
+                  <GlassButton size="md" material="tinted"
                     type="button"
                     onClick={() => markNotificationRead(n.notification_id)}
                     className="min-h-[40px] text-xs underline shrink-0 cursor-pointer"
                   >
                     標為已讀
-                  </button>
+                  </GlassButton>
                 )}
               </div>
             ))}
@@ -301,14 +302,14 @@ export const SettingsPage: React.FC = () => {
               已安裝為獨立 PWA 應用程式執行中
             </div>
           ) : isInstallable ? (
-            <button
+            <GlassButton size="md" material="tinted"
               type="button"
               onClick={() => void install()}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               立即安裝至主畫面
-            </button>
+            </GlassButton>
           ) : (
             <p className="text-xs text-[var(--muted-foreground)]">
               {isIOS
@@ -324,14 +325,14 @@ export const SettingsPage: React.FC = () => {
             可隨時將錯題資料庫與 Cool English 作文備份成 JSON 檔案，或匯入還原。
           </p>
           <div className="flex flex-wrap gap-2.5">
-            <button
+            <GlassButton size="md" material="tinted"
               type="button"
               onClick={handleDownloadBackup}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--secondary)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               匯出 JSON 備份
-            </button>
+            </GlassButton>
             <label className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--border)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer">
               <Upload className="w-3.5 h-3.5" />
               <span>匯入備份檔</span>
@@ -358,8 +359,8 @@ export const SettingsPage: React.FC = () => {
             Firestore 專案：<span className="font-mono-data">{firebaseConfig.projectId}</span>
           </div>
           <div>
-            Gemini AI 代理：
-            {serverHealth?.geminiConfigured
+            AI 服務
+            {serverHealth?.aiConfigured
               ? `已就緒 (${serverHealth.model})`
               : '伺服器尚未設定 GEMINI_API_KEY（請於部署環境 Secrets 設定）'}
           </div>

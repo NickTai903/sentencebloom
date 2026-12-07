@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/liquid-glass';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, Loader2, Sparkles, XCircle } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
@@ -225,7 +226,7 @@ export const SentencePatternsPage: React.FC = () => {
             idx === 0 &&
             weaknesses.some((w) => pat.target_error_categories.includes(w.category));
           return (
-            <button
+            <GlassButton size="md" material="tinted"
               key={pat.pattern_id}
               type="button"
               onClick={() => {
@@ -256,7 +257,7 @@ export const SentencePatternsPage: React.FC = () => {
               >
                 {pat.formula}
               </div>
-            </button>
+            </GlassButton>
           );
         })}
       </div>
@@ -266,7 +267,7 @@ export const SentencePatternsPage: React.FC = () => {
         {PRACTICE_MODES.map((m) => {
           const active = practiceMode === m.id;
           return (
-            <button
+            <GlassButton size="md" material="tinted"
               key={m.id}
               type="button"
               onClick={() => handleSelectMode(m.id)}
@@ -277,7 +278,7 @@ export const SentencePatternsPage: React.FC = () => {
               }`}
             >
               {m.label}
-            </button>
+            </GlassButton>
           );
         })}
       </div>
@@ -358,13 +359,13 @@ export const SentencePatternsPage: React.FC = () => {
             </div>
           </div>
 
-          <button
+          <GlassButton size="md" material="tinted"
             type="button"
             onClick={() => handleSelectMode('zh_to_en')}
             className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium cursor-pointer"
           >
             進入中翻英造句練習
-          </button>
+          </GlassButton>
         </section>
       )}
 
@@ -381,7 +382,7 @@ export const SentencePatternsPage: React.FC = () => {
               </div>
             </div>
             {practiceMode === 'mixed_quiz' && (
-              <button
+              <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={() => {
                   setMixedIndex((i) => i + 1);
@@ -391,7 +392,7 @@ export const SentencePatternsPage: React.FC = () => {
                 className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--secondary)] text-xs font-medium cursor-pointer"
               >
                 切換混合題目
-              </button>
+              </GlassButton>
             )}
           </div>
 
@@ -428,7 +429,7 @@ export const SentencePatternsPage: React.FC = () => {
               </div>
             )}
 
-            <button
+            <GlassButton size="md" material="tinted"
               type="submit"
               disabled={evaluating}
               className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
@@ -436,7 +437,7 @@ export const SentencePatternsPage: React.FC = () => {
               {evaluating && <Loader2 className="w-4 h-4 animate-spin" />}
               <Sparkles className="w-4 h-4" />
               <span>批改造句並儲存練習紀錄</span>
-            </button>
+            </GlassButton>
           </form>
 
           {evaluation && (

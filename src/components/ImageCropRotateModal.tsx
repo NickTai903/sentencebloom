@@ -1,3 +1,4 @@
+import { GlassButtonGroup, GlassButtonGroupItem, GlassButton } from '@/components/liquid-glass';
 import React, { useCallback, useState } from 'react';
 import Cropper, { Area } from 'react-easy-crop';
 import { Check, Loader2, RotateCcw, RotateCw, Sparkles, X } from 'lucide-react';
@@ -75,14 +76,14 @@ export const ImageCropRotateModal: React.FC<ImageCropRotateModalProps> = ({
               拖曳框選題目與手寫作答，送出前將自動壓縮至 1024px 以內 JPEG
             </p>
           </div>
-          <button
+          <GlassButton size="md" material="tinted"
             type="button"
             onClick={onCancel}
             aria-label="關閉裁切視窗"
             className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[var(--secondary)] cursor-pointer"
           >
             <X className="w-5 h-5" />
-          </button>
+          </GlassButton>
         </div>
 
         {/* Crop Canvas */}
@@ -105,7 +106,7 @@ export const ImageCropRotateModal: React.FC<ImageCropRotateModalProps> = ({
           {/* Aspect ratio chips (horizontal scroll on mobile) */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
             {ASPECT_OPTIONS.map((opt) => (
-              <button
+              <GlassButton size="md" material="tinted"
                 key={opt.label}
                 type="button"
                 onClick={() => setAspect(opt.value)}
@@ -116,30 +117,30 @@ export const ImageCropRotateModal: React.FC<ImageCropRotateModalProps> = ({
                 }`}
               >
                 {opt.label}
-              </button>
+              </GlassButton>
             ))}
           </div>
 
           {/* Quick Rotate 90 CCW / CW & Zoom */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <button
+            <GlassButtonGroup aria-label="旋轉照片" size="md" className="max-w-full bg-[var(--secondary)] text-[var(--foreground)]">
+              <GlassButtonGroupItem
                 type="button"
                 onClick={() => setRotation((r) => (r - 90 + 360) % 360)}
                 className="min-h-[44px] px-3 py-2 rounded-xl bg-[var(--secondary)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 逆時針 90°
-              </button>
-              <button
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem
                 type="button"
                 onClick={() => setRotation((r) => (r + 90) % 360)}
                 className="min-h-[44px] px-3 py-2 rounded-xl bg-[var(--secondary)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCw className="w-4 h-4" />
                 順時針 90°
-              </button>
-            </div>
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
 
             <label className="flex items-center gap-2 text-xs flex-1 min-w-[140px]">
               <span className="text-[var(--muted-foreground)] shrink-0">縮放</span>
@@ -176,15 +177,15 @@ export const ImageCropRotateModal: React.FC<ImageCropRotateModalProps> = ({
           )}
 
           {/* Footer actions */}
-          <div className="flex items-center gap-2.5 pt-1">
-            <button
+          <GlassButtonGroup aria-label="裁切確認" size="lg" className="max-w-full bg-[var(--secondary)] text-[var(--foreground)]">
+            <GlassButtonGroupItem
               type="button"
               onClick={onCancel}
               className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm font-medium cursor-pointer"
             >
               取消
-            </button>
-            <button
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem
               type="button"
               onClick={() => void handleConfirm()}
               disabled={applying}
@@ -192,8 +193,8 @@ export const ImageCropRotateModal: React.FC<ImageCropRotateModalProps> = ({
             >
               {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               套用裁切並壓縮
-            </button>
-          </div>
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
         </div>
       </div>
     </div>

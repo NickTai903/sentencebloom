@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/liquid-glass';
 import React, { useMemo, useState } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
@@ -83,25 +84,25 @@ export const ReviewCalendarPage: React.FC = () => {
         {/* Month Grid */}
         <section className="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
-            <button
+            <GlassButton size="md" material="tinted"
               type="button"
               onClick={prevMonth}
               aria-label="上個月"
               className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
-            </button>
+            </GlassButton>
             <div className="font-mono-data text-base font-semibold">
               {cursor.year} 年 {cursor.month + 1} 月
             </div>
-            <button
+            <GlassButton size="md" material="tinted"
               type="button"
               onClick={nextMonth}
               aria-label="下個月"
               className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
-            </button>
+            </GlassButton>
           </div>
 
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-xs text-[var(--muted-foreground)] font-medium">
@@ -118,11 +119,11 @@ export const ReviewCalendarPage: React.FC = () => {
               const info = activityMap.get(cell.key);
               const isSelected = selectedDayKey === cell.key;
               return (
-                <button
+                <GlassButton size="sm" material="tinted"
                   key={cell.key}
                   type="button"
                   onClick={() => setSelectedDayKey(cell.key)}
-                  className={`h-14 rounded-xl border flex flex-col items-center justify-center gap-0.5 text-xs transition-colors cursor-pointer ${
+                  className={`w-full min-w-0 !px-0 rounded-xl border flex flex-col items-center justify-center gap-0.5 text-xs transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
                       : 'bg-[var(--background)] border-[var(--border)] hover:bg-[var(--secondary)]/60'
@@ -135,7 +136,7 @@ export const ReviewCalendarPage: React.FC = () => {
                       {info.reviewedCount > 0 ? ` 複${info.reviewedCount}` : ''}
                     </span>
                   ) : null}
-                </button>
+                </GlassButton>
               );
             })}
           </div>

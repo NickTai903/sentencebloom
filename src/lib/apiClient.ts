@@ -7,7 +7,8 @@ import {
 
 export interface ServerHealthStatus {
   ok: boolean;
-  geminiConfigured: boolean;
+  aiConfigured: boolean;
+  provider: 'openai' | 'gemini' | null;
   model: string;
   firebaseConfigured: boolean;
 }
@@ -45,6 +46,8 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
       ? (parsed as Record<string, unknown>)
       : null;
 
+  if (!data && res.status === 404) throw new Error('Vercel 尚未部署 SentenceBloom AI API（404）。');
+  if (!data && res.status === 413) throw new Error('圖片總容量過大，請減少圖片張數或先裁切。');
   if (!res.ok) {
     throw new Error(
       typeof data?.error === 'string'
@@ -156,7 +159,7 @@ async function postSseStream(
 
   if (!res.ok) {
     const rawText = await res.text();
-    let msg = `伺服器錯誤 (${res.status})，請稍後重試。`;
+    let msg = res.status === 404 ? 'Vercel 尚未部署 SentenceBloom AI API（404）。' : res.status === 413 ? '圖片總容量過大，請減少張數或先裁切。' : `伺服器錯誤 (${res.status})，請稍後重試。`;
     try {
       const parsed = JSON.parse(rawText) as { error?: string };
       if (typeof parsed?.error === 'string') msg = parsed.error;
@@ -290,4 +293,14 @@ export function requestWeaknessReport(summary: unknown): Promise<{
   }>;
 }> {
   return postJson('/api/ai/weakness-report', { summary });
+}
+
+export function requestEvaluateQuizAnswer(input: {
+  mode: 'translation' | 'new_application';
+  prompt: string;
+  answer: string;
+  reference: string;
+  rule: string;
+}) {
+  return postJson<{ accepted: boolean; corrected: string; explanation: string }>('/api/ai/evaluate-quiz-answer', input);
 }
