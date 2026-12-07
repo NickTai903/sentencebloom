@@ -165,7 +165,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     root.classList.toggle('reduced-motion', Boolean(data.settings.reduced_motion));
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isDark ? '#141414' : '#E9E4D8');
+      themeMeta.setAttribute('content', isDark ? '#141414' : '#FFFFFF');
     }
   }, [data.settings.theme_mode, data.settings.reduced_motion]);
 

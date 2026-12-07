@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { GlassTabs } from '@/components/liquid-glass';
 import { CheckCircle2, Loader2, Sparkles, XCircle } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { requestGeneratedQuizItem } from '../lib/apiClient';
@@ -10,11 +11,11 @@ interface QuizCenterPageProps {
 }
 
 const QUIZ_MODES: Array<{ id: QuizMode; label: string; desc: string }> = [
-  { id: 'translation', label: '1. 中翻英自寫', desc: '只看中文題意，自行翻譯成完整英文' },
-  { id: 'typing_correction', label: '2. 錯誤句打字訂正', desc: '重新輸入正確的英文句子' },
-  { id: 'error_detection', label: '3. 找錯偵錯', desc: '從原句中點選或找出錯誤片段' },
-  { id: 'new_application', label: '4. 全新語境應用', desc: '以相同文法觀念撰寫全新情境句子' },
-  { id: 'multiple_choice', label: '5. 文法選擇題', desc: '辨識正確文法選項（不單獨作為掌握標準）' },
+  { id: 'translation', label: '中翻英', desc: '只看中文題意，自行翻譯成完整英文' },
+  { id: 'typing_correction', label: '訂正', desc: '重新輸入正確的英文句子' },
+  { id: 'error_detection', label: '找錯', desc: '從原句中點選或找出錯誤片段' },
+  { id: 'new_application', label: '應用', desc: '以相同文法觀念撰寫全新情境句子' },
+  { id: 'multiple_choice', label: '選擇', desc: '辨識正確文法選項（不單獨作為掌握標準）' },
 ];
 
 function cleanCompare(s: string): string {
@@ -230,32 +231,18 @@ export const QuizCenterPage: React.FC<QuizCenterPageProps> = ({ onNavigate }) =>
         </p>
       </div>
 
-      {/* Mode Selector */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-        {QUIZ_MODES.map((m) => {
-          const active = mode === m.id;
-          return (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => handleSelectMode(m.id)}
-              className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
-                  : 'bg-[var(--card)] border-[var(--border)] hover:bg-[var(--secondary)]/50'
-              }`}
-            >
-              <div className="text-xs sm:text-sm font-semibold whitespace-nowrap truncate">{m.label}</div>
-              <div
-                className={`mt-1 text-[11px] leading-snug ${
-                  active ? 'text-[var(--primary-foreground)]/80' : 'text-[var(--muted-foreground)]'
-                }`}
-              >
-                {m.desc}
-              </div>
-            </button>
-          );
-        })}
+      <div className="space-y-2" inert={aiItemLoading}>
+        <GlassTabs<QuizMode>
+          aria-label="測驗題型"
+          size="lg"
+          value={mode}
+          onValueChange={handleSelectMode}
+          className="w-full sm:w-auto [&_[role=radio]]:flex-1 [&_[role=radio]]:px-2 [&_[role=radio]]:text-xs sm:[&_[role=radio]]:px-4 sm:[&_[role=radio]]:text-sm"
+          options={QUIZ_MODES.map(({ id, label }) => ({ value: id, label }))}
+        />
+        <p className="text-sm text-[var(--muted-foreground)]">
+          {QUIZ_MODES.find((option) => option.id === mode)?.desc}
+        </p>
       </div>
 
       {!activeMistake ? (

@@ -1,4 +1,5 @@
 import React from 'react';
+import { GlassButton } from '@/components/liquid-glass';
 import { BookOpen, CheckCircle2, Lock, Sparkles } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 
@@ -74,21 +75,21 @@ export const LoginPage: React.FC = () => {
           )}
 
           <div className="space-y-3">
-            <button
+            <GlassButton size="lg" material="tinted"
               type="button"
               onClick={() => void signInWithGoogle()}
-              className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center gap-2"
+              className="w-full bg-[var(--primary)] text-[var(--primary-foreground)]"
             >
               使用 Google 帳號登入
-            </button>
+            </GlassButton>
 
-            <button
+            <GlassButton size="lg" material="tinted"
               type="button"
               onClick={enterLocalSandbox}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors cursor-pointer"
+              className="w-full bg-[var(--secondary)] text-[var(--foreground)]"
             >
               本機試用模式（不連線雲端）
-            </button>
+            </GlassButton>
           </div>
 
           <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">

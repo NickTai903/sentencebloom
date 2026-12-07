@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { Bell, CheckCircle2, Download, Save, Upload } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { firebaseConfig } from '../lib/firebase';
@@ -147,24 +148,19 @@ export const SettingsPage: React.FC = () => {
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="theme-mode-select"
-              className="block text-xs font-medium text-[var(--muted-foreground)] mb-1"
-            >
-              外觀主題
-            </label>
-            <select
-              id="theme-mode-select"
-              value={themeMode}
-              onChange={(e) => setThemeMode(e.target.value as 'light' | 'dark' | 'system')}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm"
-            >
-              <option value="light">淺色暖紙調 (Light Mode)</option>
-              <option value="dark">深色護眼調 (Dark Mode)</option>
-              <option value="system">跟隨系統設定</option>
-            </select>
-          </div>
+          <GlassSelect
+            label="外觀主題"
+            className="w-full"
+            value={themeMode}
+            onValueChange={(mode) => {
+              if (mode === 'light' || mode === 'dark' || mode === 'system') setThemeMode(mode);
+            }}
+            options={[
+              { value: 'light', label: '白色（淺色模式）' },
+              { value: 'dark', label: '深色模式' },
+              { value: 'system', label: '跟隨系統設定' },
+            ]}
+          />
 
           <div className="flex items-center gap-3 pt-5">
             <input
