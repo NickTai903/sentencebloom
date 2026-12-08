@@ -1,5 +1,5 @@
 import { GlassDeleteButton } from '../components/GlassDeleteButton';
-import { GlassButtonGroup, GlassButtonGroupItem, GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Layers, Plus, Search } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
@@ -98,7 +98,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
             統一錯誤筆記資料庫
           </h1>
           <p className="text-sm text-[var(--muted-foreground)]">
@@ -197,21 +197,22 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
             <div className="text-xs text-[var(--diff-error-fg)]">{manualError}</div>
           )}
 
-          <GlassButtonGroup aria-label="錯題表單" size="md" className="max-w-full bg-[var(--secondary)] text-[var(--foreground)]">
-            <GlassButtonGroupItem
+          <div className="flex flex-wrap gap-2">
+            <GlassButton size="md" material="tinted"
               type="submit"
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium cursor-pointer"
+              disabled={!manualOriginal.trim() || !manualCorrected.trim() || !manualExplanation.trim()}
+              className="min-h-[44px] px-4 py-2 rounded-xl glass-confirm text-sm font-medium cursor-pointer"
             >
               儲存錯題
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem
+            </GlassButton>
+            <GlassButton size="md" material="tinted"
               type="button"
               onClick={() => setShowManualForm(false)}
               className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--border)] text-sm cursor-pointer"
             >
               取消
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
+            </GlassButton>
+          </div>
         </form>
       )}
 

@@ -72,7 +72,7 @@ export const ReviewCalendarPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
           複習與學習日曆
         </h1>
         <p className="text-sm text-[var(--muted-foreground)]">

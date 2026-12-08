@@ -15,7 +15,7 @@ export const LoginPage: React.FC = () => {
             <div className="text-xs font-medium text-[var(--muted-foreground)] tracking-wide">
               學測英文翻譯 · Cool English 作文 · FSRS 間隔複習
             </div>
-            <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold leading-tight text-balance">
+            <h1 className="text-3xl sm:text-4xl font-semibold leading-tight text-balance">
               SentenceBloom
             </h1>
             <p className="text-base text-[var(--muted-foreground)] leading-relaxed">

@@ -39,7 +39,7 @@ function SentenceBloomRouter() {
     return (
       <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex items-center justify-center p-6">
         <div className="text-center space-y-2">
-          <div className="font-serif-display text-2xl font-semibold">SentenceBloom</div>
+          <div className="text-2xl font-semibold">SentenceBloom</div>
           <p className="text-sm text-[var(--muted-foreground)]">正在安全連線與載入您的學習資料庫...</p>
         </div>
       </div>

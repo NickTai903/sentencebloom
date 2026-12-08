@@ -46,7 +46,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
             今日英文複習節奏
           </h1>
           <p className="text-sm text-[var(--muted-foreground)]">
@@ -54,7 +54,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </p>
         </div>
         <GlassButton size="lg" material="tinted" icon={<PlusCircle />} iconPosition="start"
-          className="bg-[var(--primary)] text-white"
+          className="bg-[var(--primary)] text-[var(--primary-foreground)]"
           onClick={() => onNavigate('ai-correction')}>
           快速新增批改
         </GlassButton>

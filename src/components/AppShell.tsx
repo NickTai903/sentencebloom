@@ -77,15 +77,6 @@ export const AppShell: React.FC<AppShellProps> = ({
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:sticky md:top-0 md:h-screen bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] shrink-0">
-        <div className="px-6 pt-7 pb-5 border-b border-[var(--sidebar-border)]">
-          <div className="font-serif-display text-2xl font-semibold tracking-tight text-[var(--sidebar-foreground)]">
-            SentenceBloom
-          </div>
-          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-            學測英文翻譯與作文複習室
-          </p>
-        </div>
-
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="主導覽選單">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -143,25 +134,6 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       </aside>
 
-      {/* Mobile Top App Bar */}
-      <header className="md:hidden sticky top-0 z-30 pt-safe bg-[var(--sidebar)] border-b border-[var(--sidebar-border)] px-4 h-14 flex items-center justify-between gap-3">
-        <GlassButton size="md" material="tinted"
-          type="button"
-          onClick={() => onNavigate('dashboard')}
-          className="min-h-11 inline-flex items-center font-serif-display text-lg font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          SentenceBloom
-        </GlassButton>
-        <div className="flex items-center gap-2 shrink-0">
-          {!isOnline && (
-            <span className="inline-flex items-center gap-1 text-xs text-[var(--destructive)]">
-              <WifiOff className="w-3.5 h-3.5" />
-              離線
-            </span>
-          )}
-        </div>
-      </header>
-
       {/* Main Content */}
       <main className="app-main flex-1 min-w-0 pb-24 md:pb-10">
         {!isOnline && (
@@ -170,7 +142,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             目前處於離線狀態，仍可瀏覽已快取的筆記。AI 批改需要網路。
           </div>
         )}
-        <div className="max-w-6xl mx-auto px-4 py-5 sm:px-6 md:px-8 md:py-8">
+        <div className="max-w-6xl mx-auto px-4 py-5 max-md:pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 md:px-8 md:py-8">
           {children}
         </div>
       </main>
@@ -185,7 +157,6 @@ export const AppShell: React.FC<AppShellProps> = ({
           value={['dashboard', 'ai-correction', 'review-center', 'quiz-center'].includes(activePage) ? activePage : null}
           onValueChange={onNavigate}
           className="mobile-tabs-surface shadow-md [&_[role=radio]]:w-12 [&_[role=radio]]:px-0 [&_svg]:size-5"
-          highlightClassName="bg-[var(--sidebar-primary)]"
           options={NAV_ITEMS.filter(({ id }) => ['dashboard', 'ai-correction', 'review-center', 'quiz-center'].includes(id))
             .map(({ id, label, icon: Icon }) => ({ value: id, label: null, 'aria-label': label, icon: <Icon /> }))}
         />

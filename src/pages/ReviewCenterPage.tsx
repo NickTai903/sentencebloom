@@ -75,7 +75,7 @@ export const ReviewCenterPage: React.FC<ReviewCenterPageProps> = ({ onNavigate }
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
             FSRS 智慧複習中心
           </h1>
           <p className="text-sm text-[var(--muted-foreground)]">

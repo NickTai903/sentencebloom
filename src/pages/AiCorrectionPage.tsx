@@ -597,7 +597,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
   return (
     <div className="space-y-6 pb-20 md:pb-0">
       <div className="space-y-1">
-        <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
           AI 批改與匯入中心
         </h1>
         <p className="text-sm text-[var(--muted-foreground)]">
@@ -1010,7 +1010,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               type="button"
               onClick={() => void handleRunAiStream(answerDirtyAfterGrade || images.length === 0 ? 'regrade' : 'combined')}
               disabled={isAiRunning || compressing || (!originalAnswer.trim() && images.length === 0)}
-              className="w-full sm:w-auto bg-[var(--primary)] text-[var(--primary-foreground)]"
+              className="glass-confirm w-full sm:w-auto"
             >
               {isAiRunning ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -1111,7 +1111,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               <GlassButton size="lg" material="tinted"
                 type="button"
                 onClick={() => void handleSaveGraded()}
-                className="min-h-[48px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="glass-confirm min-h-[48px] w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>確認並儲存至錯題資料庫</span>
@@ -1311,7 +1311,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={() => void handleSaveCoolEnglish()}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
+                className="glass-confirm min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>確認儲存至統一錯誤資料庫</span>
@@ -1434,7 +1434,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={() => void handleConfirmGeminiImport()}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
+                className="glass-confirm min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>確認匯入並存入資料庫</span>

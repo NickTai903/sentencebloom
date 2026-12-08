@@ -53,7 +53,7 @@ function QuestionCard({ question, mode, onNext }: { question: Question; mode: Mo
   const prompt = generated?.prompt_zh || question.prompt;
   const words = question.prompt.split(/\s+/);
   const ready = mode === 'multiple_choice' ? Boolean(choice) : mode === 'error_detection' ? selected.length > 0 : Boolean(answer.trim());
-  const ink = 'bg-[var(--primary)] text-white';
+  const ink = 'bg-[var(--primary)] text-[var(--primary-foreground)]';
   const pale = 'bg-[var(--secondary)] text-[var(--foreground)]';
 
   const generate = async () => {
@@ -166,7 +166,7 @@ function QuestionCard({ question, mode, onNext }: { question: Question; mode: Mo
           <GlassButton size="lg" material="tinted" className={ink} icon={<ChevronRight />} onClick={onNext}>下一題</GlassButton>
         </div>
       ) : (
-        <GlassButton type="submit" size="lg" material="tinted" className={ink} disabled={!ready || busy}>
+        <GlassButton type="submit" size="lg" material="tinted" className="glass-confirm" disabled={!ready || busy}>
           {busy ? '處理中…' : mode === 'error_detection' ? '確認勾選' : '確認答案'}
         </GlassButton>
       )}
@@ -184,7 +184,7 @@ export function QuizCenterPage({ onNavigate }: { onNavigate: (page: NavPageId) =
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <h1 className="font-serif-display text-3xl font-semibold">智慧測驗中心</h1>
+      <h1 className="text-3xl font-semibold">智慧測驗中心</h1>
       <GlassTabs size="lg" aria-label="測驗題型" value={mode}
         onValueChange={(next) => { setMode(next); setIndex(0); }}
         className="w-full sm:w-auto [&_[role=radio]]:flex-1 [&_[role=radio]]:px-2 sm:[&_[role=radio]]:px-4"
@@ -195,7 +195,7 @@ export function QuizCenterPage({ onNavigate }: { onNavigate: (page: NavPageId) =
           <QuestionCard key={`${mode}:${index}:${question.id}`} question={question} mode={mode} onNext={() => setIndex((value) => value + 1)} />
         </> : <>
           <p className="text-sm text-[var(--muted-foreground)]">目前沒有可用於這個題型的錯題。</p>
-          <GlassButton size="lg" material="tinted" className="bg-[var(--primary)] text-white"
+          <GlassButton size="lg" material="tinted" className="bg-[var(--primary)] text-[var(--primary-foreground)]"
             onClick={() => onNavigate('ai-correction')}>前往 AI 批改</GlassButton>
         </>}
       </section>

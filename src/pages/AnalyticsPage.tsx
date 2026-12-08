@@ -129,7 +129,7 @@ export const AnalyticsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
             AI 綜合弱點與學習分析
           </h1>
           <p className="text-sm text-[var(--muted-foreground)]">

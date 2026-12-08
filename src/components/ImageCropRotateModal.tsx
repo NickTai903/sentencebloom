@@ -125,7 +125,7 @@ export function ImageCropRotateModal({ imageSrc, fileName, initialContrast, onCa
           <GlassButton size="lg" material="tinted" disabled={applying} onClick={onCancel}
             className="w-full bg-[var(--card)] text-[var(--foreground)]">取消</GlassButton>
           <GlassButton size="lg" material="tinted" disabled={!width || applying} onClick={() => void apply()}
-            className="w-full !px-2 bg-[var(--primary)] text-[var(--primary-foreground)]">{applying ? '處理中…' : '套用裁切'}</GlassButton>
+            className="glass-confirm w-full !px-2">{applying ? '處理中…' : '套用裁切'}</GlassButton>
         </div>
       </GlassDialogContent>
     </GlassDialog>
