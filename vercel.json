@@ -1,0 +1,9 @@
+{
+  "framework": "vite",
+  "functions": {
+    "api/[...path].ts": {
+      "maxDuration": 60
+    }
+  },
+  "installCommand": "npm ci --legacy-peer-deps"
+}

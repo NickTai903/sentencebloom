@@ -1,3 +1,4 @@
+import { GlassButtonGroup, GlassButtonGroupItem, GlassButton } from '@/components/liquid-glass';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Layers, Plus, Search, Trash2 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
@@ -104,14 +105,14 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
           </p>
         </div>
 
-        <button
+        <GlassButton size="md" material="tinted"
           type="button"
           onClick={() => setShowManualForm((v) => !v)}
           className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>手動新增錯題</span>
-        </button>
+        </GlassButton>
       </div>
 
       {showManualForm && (
@@ -195,21 +196,21 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
             <div className="text-xs text-[var(--diff-error-fg)]">{manualError}</div>
           )}
 
-          <div className="flex gap-2">
-            <button
+          <GlassButtonGroup aria-label="錯題表單" size="md" className="max-w-full bg-[var(--secondary)] text-[var(--foreground)]">
+            <GlassButtonGroupItem
               type="submit"
               className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium cursor-pointer"
             >
               儲存錯題
-            </button>
-            <button
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem
               type="button"
               onClick={() => setShowManualForm(false)}
               className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--border)] text-sm cursor-pointer"
             >
               取消
-            </button>
-          </div>
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
         </form>
       )}
 
@@ -224,7 +225,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
           { id: 'groups' as const, label: `跨題型弱點群組 (${data.mistakeGroups.length})` },
           { id: 'essays' as const, label: `Cool English 作文庫 (${data.essays.length})` },
         ].map((v) => (
-          <button
+          <GlassButton size="md" material="tinted"
             key={v.id}
             type="button"
             role="tab"
@@ -237,7 +238,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
             }`}
           >
             {v.label}
-          </button>
+          </GlassButton>
         ))}
       </div>
 
@@ -309,13 +310,13 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                   : '沒有符合目前篩選條件的錯題紀錄。'}
               </p>
               {data.mistakes.length === 0 && (
-                <button
+                <GlassButton size="md" material="tinted"
                   type="button"
                   onClick={() => onNavigate('ai-correction')}
                   className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer"
                 >
                   前往 AI 批改中心
-                </button>
+                </GlassButton>
               )}
             </div>
           ) : (
@@ -341,14 +342,14 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                       <h3 className="text-sm sm:text-base font-medium">{m.chinese_meaning}</h3>
                     </div>
 
-                    <button
+                    <GlassButton size="md" material="tinted"
                       type="button"
                       onClick={() => void deleteMistake(m.mistake_id)}
                       aria-label={`刪除錯題 ${m.mistake_id}`}
                       className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--destructive)] cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </GlassButton>
                   </div>
 
                   <SentenceDiffView
@@ -404,7 +405,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                   <div className="text-xs text-[var(--muted-foreground)]">
                     關聯來源：{grp.source_types.map((s) => SOURCE_TYPE_LABELS_ZH[s]).join('、')}
                   </div>
-                  <button
+                  <GlassButton size="md" material="tinted"
                     type="button"
                     onClick={() => {
                       setCategoryFilter(grp.error_category);
@@ -413,7 +414,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                     className="min-h-[40px] inline-flex items-center text-xs font-medium underline cursor-pointer"
                   >
                     檢視此弱點的所有獨立紀錄
-                  </button>
+                  </GlassButton>
                 </div>
               ))}
             </div>
@@ -429,13 +430,13 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
               <p className="text-sm text-[var(--muted-foreground)]">
                 尚未匯入 Cool English 作文紀錄。
               </p>
-              <button
+              <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={() => onNavigate('ai-correction')}
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer"
               >
                 前往匯入 Cool English 作文
-              </button>
+              </GlassButton>
             </div>
           ) : (
             data.essays.map((essay) => (

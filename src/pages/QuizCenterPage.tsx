@@ -1,449 +1,204 @@
-import React, { useMemo, useState } from 'react';
-import { GlassTabs } from '@/components/liquid-glass';
-import { CheckCircle2, Loader2, Sparkles, XCircle } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Check, ChevronRight, FileCheck2, Languages, ScanText, Sparkles } from 'lucide-react';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import { useAppState } from '../context/AppStateContext';
-import { requestGeneratedQuizItem } from '../lib/apiClient';
-import { SentenceDiffView } from '../components/SentenceDiffView';
-import { ERROR_CATEGORY_LABELS_ZH, MistakeRecord, NavPageId, QuizMode } from '../types/domain';
+import { requestEvaluateQuizAnswer, requestGeneratedQuizItem } from '../lib/apiClient';
+import { findErrorWordIndices, grammarQuestion, normalizeAnswer, splitTranslation } from '../utils/quizQuestions';
+import type { MistakeRecord, NavPageId } from '../types/domain';
 
-interface QuizCenterPageProps {
-  onNavigate: (page: NavPageId) => void;
+const modes = [
+  { value: 'translation', label: '中翻英', icon: <Languages /> },
+  { value: 'error_detection', label: '找錯', icon: <ScanText /> },
+  { value: 'new_application', label: '應用', icon: <Sparkles /> },
+  { value: 'multiple_choice', label: '選擇', icon: <FileCheck2 /> },
+] as const;
+type Mode = typeof modes[number]['value'];
+type Question = { id: string; mistake: MistakeRecord; prompt: string; references?: string[]; correctIndices?: number[]; options?: string[]; correct?: string; explanation?: string; };
+
+function buildQuestions(mistakes: MistakeRecord[], mode: Mode): Question[] {
+  const seenSources = new Set<string>();
+  return [...mistakes].sort((a, b) => a.mistake_id.localeCompare(b.mistake_id)).flatMap((mistake, index) => {
+    const id = mistake.mistake_id;
+    if (mode === 'translation') {
+      const source = mistake.source_sentence_id || mistake.chinese_meaning.trim();
+      if (seenSources.has(source)) return [];
+      seenSources.add(source);
+      return splitTranslation(mistake).map((part, position) => ({ ...part, mistake, id: `${id}:${position}` }));
+    }
+    if (mode === 'error_detection') {
+      const prompt = mistake.original_text.trim();
+      const correctIndices = findErrorWordIndices(prompt.split(/\s+/), mistake.original_segment);
+      return correctIndices.length ? [{ id, mistake, prompt, correctIndices }] : [];
+    }
+    if (mode === 'multiple_choice') {
+      const item = grammarQuestion(mistake, index);
+      return [{ ...item, id, mistake, prompt: item.stem }];
+    }
+    const instruction = mistake.grammar_rule.trim();
+    return [{ id, mistake, prompt: instruction ? `請運用這個規則寫一個全新的英文句子：${instruction}` : '請寫一個新的英文句子，展現你對這項文法的理解。' }];
+  });
 }
 
-const QUIZ_MODES: Array<{ id: QuizMode; label: string; desc: string }> = [
-  { id: 'translation', label: '中翻英', desc: '只看中文題意，自行翻譯成完整英文' },
-  { id: 'typing_correction', label: '訂正', desc: '重新輸入正確的英文句子' },
-  { id: 'error_detection', label: '找錯', desc: '從原句中點選或找出錯誤片段' },
-  { id: 'new_application', label: '應用', desc: '以相同文法觀念撰寫全新情境句子' },
-  { id: 'multiple_choice', label: '選擇', desc: '辨識正確文法選項（不單獨作為掌握標準）' },
-];
+function QuestionCard({ question, mode, onNext }: { question: Question; mode: Mode; onNext: () => void }) {
+  const { authMode, recordQuizResult } = useAppState();
+  const [started, setStarted] = useState(Date.now);
+  const [answer, setAnswer] = useState('');
+  const [selected, setSelected] = useState<number[]>([]);
+  const [choice, setChoice] = useState('');
+  const [generated, setGenerated] = useState<Awaited<ReturnType<typeof requestGeneratedQuizItem>> | null>(null);
+  const [feedback, setFeedback] = useState<{ accepted: boolean; corrected: string; explanation: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const operation = useRef(false);
+  const prompt = generated?.prompt_zh || question.prompt;
+  const words = question.prompt.split(/\s+/);
+  const ready = mode === 'multiple_choice' ? Boolean(choice) : mode === 'error_detection' ? selected.length > 0 : Boolean(answer.trim());
+  const ink = 'bg-[var(--primary)] text-white';
+  const pale = 'bg-[var(--secondary)] text-[var(--foreground)]';
 
-function cleanCompare(s: string): string {
-  return s
-    .trim()
-    .toLowerCase()
-    .replace(/[.,!?;:"'()]/g, '')
-    .replace(/\s+/g, ' ');
-}
-
-function buildFallbackNewContextPrompt(m: MistakeRecord): {
-  prompt_zh: string;
-  prompt_en_stem: string;
-  options: string[];
-  correct_answer: string;
-  explanation_zh: string;
-} {
-  const cat = m.error_category;
-  if (cat === 'Tense Error') {
-    return {
-      prompt_zh: '請用過去式翻譯此全新情境：這位科學家去年在國際會議上發表了一項突破性研究。',
-      prompt_en_stem: 'The scientist ____ a groundbreaking study at the international conference last year.',
-      options: ['published', 'has published', 'publishes', 'is publishing'],
-      correct_answer: 'The scientist published a groundbreaking study at the international conference last year.',
-      explanation_zh: '句尾出現明確過去時間 last year，必須使用簡單過去式 published。',
-    };
-  }
-  if (cat === 'Article Error') {
-    return {
-      prompt_zh: '請注意冠詞用法並翻譯：在現代社會中，誠實的溝通是建立信任的重要關鍵。',
-      prompt_en_stem: 'In modern society, honest communication is ____ essential key to building trust.',
-      options: ['an', 'a', 'the', '(不填冠詞)'],
-      correct_answer: 'In modern society, honest communication is an essential key to building trust.',
-      explanation_zh: 'essential 為母音開頭的單數可數名詞片語修飾語，須搭配不定冠詞 an。',
-    };
-  }
-  if (cat === 'Subject-Verb Agreement') {
-    return {
-      prompt_zh: '請注意主詞動詞一致性並翻譯：除了閱讀課本之外，定期複習錯誤筆記也能提升學習效率。',
-      prompt_en_stem: 'In addition to reading textbooks, reviewing mistake notes regularly ____ learning efficiency.',
-      options: ['improves', 'improve', 'improving', 'have improved'],
-      correct_answer: 'In addition to reading textbooks, reviewing mistake notes regularly improves learning efficiency.',
-      explanation_zh: '動名詞片語 reviewing mistake notes regularly 作主詞時視為單數，動詞須用 improves。',
-    };
-  }
-  return {
-    prompt_zh: `請套用「${ERROR_CATEGORY_LABELS_ZH[cat] ?? cat}」文法規則翻譯新情境：透過持續練習，高中生能培養解決跨領域問題的能力。`,
-    prompt_en_stem: 'Through consistent practice, high school students can ____ the ability to solve interdisciplinary problems.',
-    options: ['develop', 'developing', 'developed', 'to develop'],
-    correct_answer:
-      'Through consistent practice, high school students can develop the ability to solve interdisciplinary problems.',
-    explanation_zh: m.grammar_rule || m.error_explanation,
-  };
-}
-
-export const QuizCenterPage: React.FC<QuizCenterPageProps> = ({ onNavigate }) => {
-  const { authMode, data, recordQuizResult } = useAppState();
-  const [mode, setMode] = useState<QuizMode>('typing_correction');
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [answerInput, setAnswerInput] = useState('');
-  const [selectedOption, setSelectedOption] = useState('');
-  const [startedAtMs, setStartedAtMs] = useState<number>(() => Date.now());
-  const [aiItemLoading, setAiItemLoading] = useState(false);
-  const [aiGeneratedPrompt, setAiGeneratedPrompt] = useState<{
-    prompt_zh: string;
-    prompt_en_stem: string;
-    options: string[];
-    correct_answer: string;
-    explanation_zh: string;
-  } | null>(null);
-
-  const [submissionResult, setSubmissionResult] = useState<{
-    isCorrect: boolean;
-    userAnswer: string;
-    correctAnswer: string;
-    explanationZh: string;
-    masteryBefore: number;
-    masteryAfter: number;
-    delta: number;
-    intervalDays: number;
-  } | null>(null);
-
-  const sortedMistakes = useMemo(() => {
-    return [...data.mistakes].sort((a, b) => a.mastery_level - b.mastery_level);
-  }, [data.mistakes]);
-
-  const activeMistake = sortedMistakes[selectedIndex % Math.max(1, sortedMistakes.length)] ?? null;
-
-  const fallbackMcq = useMemo(() => {
-    if (!activeMistake) return null;
-    const base = buildFallbackNewContextPrompt(activeMistake);
-    const correctSeg = activeMistake.corrected_segment || base.options[0];
-    const wrongSeg = activeMistake.original_segment;
-    const opts =
-      mode === 'multiple_choice' && wrongSeg && wrongSeg !== correctSeg
-        ? [correctSeg, wrongSeg, `${correctSeg}ed`, `to ${correctSeg}`].slice(0, 4)
-        : base.options;
-    return { ...base, options: Array.from(new Set(opts)) };
-  }, [activeMistake, mode]);
-
-  const activePromptData = aiGeneratedPrompt ?? fallbackMcq;
-
-  const handleSelectMode = (nextMode: QuizMode) => {
-    setMode(nextMode);
-    setSubmissionResult(null);
-    setAnswerInput('');
-    setSelectedOption('');
-    setAiGeneratedPrompt(null);
-    setStartedAtMs(Date.now());
-  };
-
-  const handleGenerateAiNewContext = async () => {
-    if (!activeMistake || authMode !== 'firebase') return;
-    setAiItemLoading(true);
+  const generate = async () => {
+    if (operation.current) return;
+    operation.current = true;
+    setBusy(true);
+    setError('');
     try {
-      const generated = await requestGeneratedQuizItem({
-        mistake: activeMistake as unknown as Record<string, unknown>,
-        quiz_mode: mode === 'multiple_choice' ? 'multiple_choice' : 'new_application',
-      });
-      setAiGeneratedPrompt(generated);
-      setStartedAtMs(Date.now());
-    } catch {
-      setAiGeneratedPrompt(null);
+      const item = await requestGeneratedQuizItem({ mistake: question.mistake as unknown as Record<string, unknown>, quiz_mode: 'new_application' });
+      if (!item.prompt_zh.trim() || !item.correct_answer.trim()) throw new Error('這次沒有產生完整題目，請重試。');
+      setGenerated(item);
+      setAnswer('');
+      setStarted(Date.now());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '產生題目失敗，請重試。');
     } finally {
-      setAiItemLoading(false);
+      operation.current = false;
+      setBusy(false);
     }
   };
 
-  const handleSubmitAnswer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeMistake) return;
-
-    const elapsed = Date.now() - startedAtMs;
-    let userAnswer = answerInput.trim();
-    let correctAnswer = activeMistake.corrected_text;
-    let promptText = activeMistake.chinese_meaning;
-    let explanationZh = activeMistake.error_explanation;
-    let isCorrect = false;
-
-    if (mode === 'translation' || mode === 'typing_correction') {
-      if (!userAnswer) return;
-      isCorrect =
-        cleanCompare(userAnswer) === cleanCompare(activeMistake.corrected_text) ||
-        cleanCompare(userAnswer) === cleanCompare(activeMistake.advanced_text);
-    } else if (mode === 'error_detection') {
-      if (!userAnswer) return;
-      correctAnswer = activeMistake.original_segment || activeMistake.original_text;
-      promptText = `找出句中錯誤處：${activeMistake.original_text}`;
-      isCorrect =
-        cleanCompare(userAnswer).includes(cleanCompare(correctAnswer)) ||
-        cleanCompare(correctAnswer).includes(cleanCompare(userAnswer));
-    } else if (mode === 'new_application') {
-      if (!userAnswer || !activePromptData) return;
-      promptText = activePromptData.prompt_zh;
-      correctAnswer = activePromptData.correct_answer;
-      explanationZh = activePromptData.explanation_zh;
-      // Check structural + key grammar fit
-      const normUser = cleanCompare(userAnswer);
-      const normTarget = cleanCompare(correctAnswer);
-      const targetWords = normTarget.split(' ').filter((w) => w.length > 3);
-      const overlap = targetWords.filter((w) => normUser.includes(w)).length;
-      isCorrect = normUser === normTarget || overlap >= Math.max(3, Math.floor(targetWords.length * 0.55));
-    } else if (mode === 'multiple_choice') {
-      if (!selectedOption || !activePromptData) return;
-      userAnswer = selectedOption;
-      correctAnswer = activePromptData.options[0];
-      promptText = activePromptData.prompt_en_stem;
-      explanationZh = activePromptData.explanation_zh;
-      isCorrect = cleanCompare(selectedOption) === cleanCompare(correctAnswer);
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (operation.current || !ready || feedback) return;
+    operation.current = true;
+    setBusy(true);
+    setError('');
+    const responseTimeMs = Date.now() - started;
+    try {
+      let userAnswer = answer.trim();
+      let result: { accepted: boolean; corrected: string; explanation: string };
+      if (mode === 'error_detection') {
+        const correct = question.correctIndices ?? [];
+        userAnswer = selected.map((i) => words[i]).join(' ');
+        result = { accepted: selected.length === correct.length && correct.every((i) => selected.includes(i)),
+          corrected: correct.map((i) => words[i]).join(' '), explanation: question.mistake.error_explanation };
+      } else if (mode === 'multiple_choice') {
+        userAnswer = choice;
+        result = { accepted: choice === question.correct, corrected: question.correct ?? '', explanation: question.explanation ?? '' };
+      } else {
+        const references = generated ? [generated.correct_answer] : question.references ?? [];
+        const match = references.find((reference) => normalizeAnswer(reference) === normalizeAnswer(userAnswer));
+        if (match) result = { accepted: true, corrected: match, explanation: '這個答案符合題意。' };
+        else {
+          if (authMode !== 'firebase') throw new Error('登入 Google 後可評估其他合理寫法。你的作答已保留。');
+          result = await requestEvaluateQuizAnswer({
+            mode, prompt, answer: userAnswer,
+            reference: references.join('\n'), rule: mode === 'new_application' ? question.mistake.grammar_rule : '',
+          });
+        }
+      }
+      await recordQuizResult({
+        mistake: question.mistake, quizMode: mode, promptText: prompt, userAnswer, correctAnswer: result.corrected,
+        isCorrect: result.accepted, responseTimeMs, explanationZh: result.explanation,
+      });
+      setFeedback(result);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '作答未儲存，請重試。');
+    } finally {
+      operation.current = false;
+      setBusy(false);
     }
-
-    const masteryBefore = activeMistake.mastery_level;
-    const res = await recordQuizResult({
-      mistake: activeMistake,
-      quizMode: mode,
-      promptText,
-      userAnswer,
-      correctAnswer,
-      isCorrect,
-      responseTimeMs: elapsed,
-      explanationZh,
-    });
-
-    setSubmissionResult({
-      isCorrect,
-      userAnswer,
-      correctAnswer,
-      explanationZh,
-      masteryBefore,
-      masteryAfter: res.updatedMistake.mastery_level,
-      delta: res.masteryDelta,
-      intervalDays: res.intervalDays,
-    });
-  };
-
-  const handleNextQuestion = () => {
-    setSelectedIndex((i) => i + 1);
-    setAnswerInput('');
-    setSelectedOption('');
-    setSubmissionResult(null);
-    setAiGeneratedPrompt(null);
-    setStartedAtMs(Date.now());
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold tracking-tight">
-          五合一智慧測驗中心
-        </h1>
-        <p className="text-sm text-[var(--muted-foreground)]">
-          透過中翻英自寫、打字訂正、找錯偵錯、全新語境應用與文法選擇五種測驗，真正檢驗文法遷移力
-        </p>
-      </div>
-
-      <div className="space-y-2" inert={aiItemLoading}>
-        <GlassTabs<QuizMode>
-          aria-label="測驗題型"
-          size="lg"
-          value={mode}
-          onValueChange={handleSelectMode}
-          className="w-full sm:w-auto [&_[role=radio]]:flex-1 [&_[role=radio]]:px-2 [&_[role=radio]]:text-xs sm:[&_[role=radio]]:px-4 sm:[&_[role=radio]]:text-sm"
-          options={QUIZ_MODES.map(({ id, label }) => ({ value: id, label }))}
-        />
-        <p className="text-sm text-[var(--muted-foreground)]">
-          {QUIZ_MODES.find((option) => option.id === mode)?.desc}
-        </p>
-      </div>
-
-      {!activeMistake ? (
-        <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-3">
-          <p className="text-sm text-[var(--muted-foreground)]">
-            錯題資料庫尚無題目可供測驗，請先上傳或匯入批改紀錄。
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate('ai-correction')}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer"
-          >
-            前往 AI 批改中心
-          </button>
+    <form onSubmit={(event) => void submit(event)} className="space-y-5">
+      {mode === 'error_detection' ? (
+        <div className="space-y-3">
+          <p className="text-sm text-[var(--muted-foreground)]">點選錯誤片段中的每個單字。再點一次可取消。</p>
+          <div className="flex flex-wrap gap-2.5" aria-label="句子單字">
+            {words.map((word, index) => {
+              const checked = selected.includes(index);
+              return <GlassButton key={index} size="md" material="tinted" disabled={busy || !!feedback}
+                aria-pressed={checked} icon={checked ? <Check /> : undefined} className={checked ? ink : pale}
+                onClick={() => setSelected((current) => current.includes(index)
+                  ? current.filter((item) => item !== index) : [...current, index].sort((a, b) => a - b))}>{word}</GlassButton>;
+            })}
+          </div>
         </div>
       ) : (
-        <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-xs space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-            <span>
-              第 {(selectedIndex % sortedMistakes.length) + 1} / {sortedMistakes.length} 題 ·{' '}
-              {ERROR_CATEGORY_LABELS_ZH[activeMistake.error_category] ?? activeMistake.error_category}
-            </span>
-            <span className="font-mono-data">目前掌握度：{activeMistake.mastery_level}%</span>
-          </div>
-
-          <form onSubmit={(e) => void handleSubmitAnswer(e)} className="space-y-4">
-            {/* Prompt Box per mode */}
-            {mode === 'translation' && (
-              <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-                <div className="text-xs text-[var(--muted-foreground)]">看中文翻譯成英文</div>
-                <div className="text-base font-medium">{activeMistake.chinese_meaning}</div>
-              </div>
-            )}
-
-            {mode === 'typing_correction' && (
-              <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-                <div className="text-xs text-[var(--muted-foreground)]">
-                  請重新輸入正確的英文句子（提示題意：{activeMistake.chinese_meaning}）
-                </div>
-                <div className="text-sm font-mono-data text-[var(--diff-error-fg)]">
-                  待訂正原句：{activeMistake.original_text}
-                </div>
-              </div>
-            )}
-
-            {mode === 'error_detection' && (
-              <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-3">
-                <div className="text-xs text-[var(--muted-foreground)]">
-                  請點選或輸入下列英文句子中有錯誤的單字／片語
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeMistake.original_text.split(/\s+/).map((word, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() =>
-                        setAnswerInput((prev) => (prev ? `${prev} ${word}` : word))
-                      }
-                      className="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm font-mono-data hover:bg-[var(--secondary)] cursor-pointer"
-                    >
-                      {word}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(mode === 'new_application' || mode === 'multiple_choice') && activePromptData && (
-              <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-[var(--muted-foreground)]">
-                    {mode === 'new_application'
-                      ? '全新語境應用挑戰（測試相同文法觀念）'
-                      : '文法選擇題（輔助辨識）'}
-                  </span>
-                  {authMode === 'firebase' && (
-                    <button
-                      type="button"
-                      onClick={() => void handleGenerateAiNewContext()}
-                      disabled={aiItemLoading}
-                      className="min-h-[40px] text-xs inline-flex items-center gap-1 underline cursor-pointer disabled:opacity-50"
-                    >
-                      {aiItemLoading ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="w-3.5 h-3.5" />
-                      )}
-                      AI 生成全新情境題
-                    </button>
-                  )}
-                </div>
-                <div className="text-base font-medium">
-                  {mode === 'new_application'
-                    ? activePromptData.prompt_zh
-                    : activePromptData.prompt_en_stem}
-                </div>
-                {mode === 'multiple_choice' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    {(activePromptData.options ?? []).map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setSelectedOption(opt)}
-                        className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-left text-sm font-mono-data cursor-pointer transition-colors ${
-                          selectedOption === opt
-                            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
-                            : 'bg-[var(--card)] border-[var(--border)] hover:bg-[var(--secondary)]/60'
-                        }`}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {mode !== 'multiple_choice' && (
-              <div>
-                <label
-                  htmlFor="quiz-answer-input"
-                  className="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5"
-                >
-                  您的作答
-                </label>
-                <textarea
-                  id="quiz-answer-input"
-                  rows={3}
-                  value={answerInput}
-                  onChange={(e) => setAnswerInput(e.target.value)}
-                  placeholder={
-                    mode === 'error_detection'
-                      ? '點擊上方單字或輸入句中的錯誤片段...'
-                      : '請輸入完整英文句子...'
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono-data"
-                />
-              </div>
-            )}
-
-            {!submissionResult && (
-              <button
-                type="submit"
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium cursor-pointer"
-              >
-                提交作答並更新排程
-              </button>
-            )}
-          </form>
-
-          {submissionResult && (
-            <div className="pt-4 border-t border-[var(--border)] space-y-4">
-              <div
-                className="p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 text-sm"
-                style={{
-                  backgroundColor: submissionResult.isCorrect
-                    ? 'var(--diff-correct-bg)'
-                    : 'var(--diff-error-bg)',
-                  color: submissionResult.isCorrect
-                    ? 'var(--diff-correct-fg)'
-                    : 'var(--diff-error-fg)',
-                  border: `1px solid ${
-                    submissionResult.isCorrect
-                      ? 'var(--diff-correct-border)'
-                      : 'var(--diff-error-border)'
-                  }`,
-                }}
-              >
-                <div className="flex items-center gap-2 font-semibold">
-                  {submissionResult.isCorrect ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <XCircle className="w-4 h-4" />
-                  )}
-                  <span>{submissionResult.isCorrect ? '作答正確！' : '仍有改善空間，已加入重點複習'}</span>
-                </div>
-                <div className="font-mono-data text-xs">
-                  掌握度 {submissionResult.masteryBefore}% → {submissionResult.masteryAfter}%（
-                  {submissionResult.delta >= 0 ? `+${submissionResult.delta}` : submissionResult.delta}%）· 下次複習{' '}
-                  {submissionResult.intervalDays < 1 ? '6 小時後' : `${submissionResult.intervalDays} 天後`}
-                </div>
-              </div>
-
-              <SentenceDiffView
-                originalText={submissionResult.userAnswer}
-                correctedText={submissionResult.correctAnswer}
-                grammarRule={activeMistake.grammar_rule}
-                explanationZh={submissionResult.explanationZh}
-              />
-
-              <button
-                type="button"
-                onClick={handleNextQuestion}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--secondary)] text-sm font-medium cursor-pointer"
-              >
-                下一題
-              </button>
-            </div>
-          )}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="max-w-2xl whitespace-pre-line text-lg font-semibold">{prompt}</h2>
+          {mode === 'new_application' && authMode === 'firebase' && !feedback &&
+            <GlassButton size="md" material="tinted" className={pale} disabled={busy} icon={<Sparkles />} onClick={generate}>換成 AI 情境題</GlassButton>}
         </div>
       )}
+
+      {mode === 'multiple_choice' && (
+        <div className="grid gap-2.5 sm:grid-cols-2" aria-label="選項">
+          {question.options?.map((option) => <GlassButton key={option} size="lg" material="tinted"
+            aria-pressed={choice === option} disabled={busy || !!feedback}
+            icon={choice === option ? <Check /> : undefined} className={choice === option ? ink : pale}
+            onClick={() => setChoice(option)}>{option}</GlassButton>)}
+        </div>
+      )}
+
+      {(mode === 'translation' || mode === 'new_application') &&
+        <label className="block space-y-2 text-sm">
+          <span>英文作答</span>
+          <textarea rows={3} value={answer} onChange={(event) => setAnswer(event.target.value)} disabled={busy || !!feedback}
+            className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-base" />
+        </label>}
+
+      {error && <p role="alert" className="text-sm text-[var(--destructive)]">{error}</p>}
+      {feedback ? (
+        <div role="status" className="space-y-3 border-t border-[var(--border)] pt-4">
+          <p className="font-semibold">{feedback.accepted ? '答對了' : '再看一次這題'}</p>
+          <p className="text-sm">{feedback.corrected}</p>
+          <p className="text-sm text-[var(--muted-foreground)]">{feedback.explanation}</p>
+          <GlassButton size="lg" material="tinted" className={ink} icon={<ChevronRight />} onClick={onNext}>下一題</GlassButton>
+        </div>
+      ) : (
+        <GlassButton type="submit" size="lg" material="tinted" className={ink} disabled={!ready || busy}>
+          {busy ? '處理中…' : mode === 'error_detection' ? '確認勾選' : '確認答案'}
+        </GlassButton>
+      )}
+    </form>
+  );
+}
+
+export function QuizCenterPage({ onNavigate }: { onNavigate: (page: NavPageId) => void }) {
+  const { data } = useAppState();
+  const [mode, setMode] = useState<Mode>('translation');
+  const [index, setIndex] = useState(0);
+  const questions = useMemo(() => buildQuestions(data.mistakes, mode), [data.mistakes, mode]);
+  const activeIndex = index % Math.max(questions.length, 1);
+  const question = questions[activeIndex];
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <h1 className="font-serif-display text-3xl font-semibold">智慧測驗中心</h1>
+      <GlassTabs size="lg" aria-label="測驗題型" value={mode}
+        onValueChange={(next) => { setMode(next); setIndex(0); }}
+        className="w-full sm:w-auto [&_[role=radio]]:flex-1 [&_[role=radio]]:px-2 sm:[&_[role=radio]]:px-4"
+        options={modes} />
+      <section className="space-y-5 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
+        {question ? <>
+          <p className="text-sm text-[var(--muted-foreground)]">第 {activeIndex + 1} / {questions.length} 題</p>
+          <QuestionCard key={`${mode}:${index}:${question.id}`} question={question} mode={mode} onNext={() => setIndex((value) => value + 1)} />
+        </> : <>
+          <p className="text-sm text-[var(--muted-foreground)]">目前沒有可用於這個題型的錯題。</p>
+          <GlassButton size="lg" material="tinted" className="bg-[var(--primary)] text-white"
+            onClick={() => onNavigate('ai-correction')}>前往 AI 批改</GlassButton>
+        </>}
+      </section>
     </div>
   );
-};
+}

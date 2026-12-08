@@ -1,7 +1,9 @@
 import React from 'react';
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
 import {
   ArrowRight,
   BookOpen,
+  Braces,
   CalendarClock,
   FileText,
   PenTool,
@@ -51,14 +53,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             整合學測翻譯、Cool English 作文批改與新句型實戰的真實學習進度
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('ai-correction')}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <PlusCircle className="w-4 h-4" />
-          快速新增批改紀錄
-        </button>
+        <GlassButton size="lg" material="tinted" icon={<PlusCircle />} iconPosition="start"
+          className="bg-[var(--primary)] text-white"
+          onClick={() => onNavigate('ai-correction')}>
+          快速新增批改
+        </GlassButton>
       </div>
 
       {/* Top 3 Core KPI Cards (Strictly omitting recent translation score, weekly error rate delta, and streak days) */}
@@ -80,13 +79,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             ) : (
               <div className="space-y-1.5">
                 <div className="text-base font-medium">尚未設定考試日期</div>
-                <button
+                <GlassButton size="md" material="tinted"
                   type="button"
                   onClick={() => onNavigate('settings')}
                   className="min-h-[40px] inline-flex items-center text-xs underline text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
                 >
                   前往設定學測日期
-                </button>
+                </GlassButton>
               </div>
             )}
           </div>
@@ -155,14 +154,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               待克服學測翻譯與匯入錯題：<span className="font-mono-data font-medium text-[var(--foreground)]">{metrics.translationReviewCount}</span> 筆
             </p>
           </div>
-          <button
+          <GlassButton size="md" material="tinted"
             type="button"
             onClick={() => onNavigate('review-center')}
             className="min-h-[42px] w-full px-4 py-2 rounded-xl bg-[var(--secondary)] hover:opacity-90 text-sm font-medium inline-flex items-center justify-between cursor-pointer"
           >
             <span>開始翻譯複習</span>
             <ArrowRight className="w-4 h-4" />
-          </button>
+          </GlassButton>
         </div>
 
         <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4">
@@ -175,14 +174,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               Cool English 作文累積：<span className="font-mono-data font-medium text-[var(--foreground)]">{data.essays.length}</span> 篇 · 未掌握 <span className="font-mono-data font-medium text-[var(--foreground)]">{metrics.essayWeaknessCount}</span> 處
             </p>
           </div>
-          <button
+          <GlassButton size="md" material="tinted"
             type="button"
             onClick={() => onNavigate('ai-correction', { correctionTab: 'cool-english' })}
             className="min-h-[42px] w-full px-4 py-2 rounded-xl bg-[var(--secondary)] hover:opacity-90 text-sm font-medium inline-flex items-center justify-between cursor-pointer"
           >
             <span>匯入 / 複習作文</span>
             <ArrowRight className="w-4 h-4" />
-          </button>
+          </GlassButton>
         </div>
 
         <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4">
@@ -195,14 +194,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               已完成造句實戰：<span className="font-mono-data font-medium text-[var(--foreground)]">{metrics.patternPracticeCount}</span> 次 · 針對弱點推薦高分句型
             </p>
           </div>
-          <button
+          <GlassButton size="md" material="tinted"
             type="button"
             onClick={() => onNavigate('sentence-patterns')}
             className="min-h-[42px] w-full px-4 py-2 rounded-xl bg-[var(--secondary)] hover:opacity-90 text-sm font-medium inline-flex items-center justify-between cursor-pointer"
           >
             <span>練習新句型</span>
             <ArrowRight className="w-4 h-4" />
-          </button>
+          </GlassButton>
         </div>
       </div>
 
@@ -216,13 +215,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </p>
           </div>
           {data.mistakes.length > 0 && (
-            <button
+            <GlassButton size="md" material="tinted"
               type="button"
               onClick={() => onNavigate('mistake-notebook')}
               className="min-h-[40px] inline-flex items-center text-xs font-medium underline text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
             >
               查看全部錯誤筆記
-            </button>
+            </GlassButton>
           )}
         </div>
 
@@ -231,29 +230,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             <p className="text-sm text-[var(--muted-foreground)]">
               目前尚無錯題紀錄。立即上傳手寫翻譯照片、匯入 Cool English 作文或貼上 Gemini 批改結果。
             </p>
-            <div className="flex flex-wrap justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => onNavigate('ai-correction', { correctionTab: 'upload' })}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer"
-              >
-                上傳手寫翻譯
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('ai-correction', { correctionTab: 'cool-english' })}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--secondary)] text-xs font-medium cursor-pointer"
-              >
-                匯入 Cool English 作文
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('ai-correction', { correctionTab: 'gemini-import' })}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--border)] text-xs font-medium cursor-pointer"
-              >
-                Gemini JSON 匯入
-              </button>
-            </div>
+            <GlassButtonGroup aria-label="新增批改" size="md" className="bg-[var(--secondary)] text-[var(--foreground)]">
+              <GlassButtonGroupItem aria-label="上傳手寫翻譯" title="上傳手寫翻譯"
+                onClick={() => onNavigate('ai-correction', { correctionTab: 'upload' })}><PenTool /></GlassButtonGroupItem>
+              <GlassButtonGroupItem aria-label="匯入 Cool English" title="匯入 Cool English"
+                onClick={() => onNavigate('ai-correction', { correctionTab: 'cool-english' })}><FileText /></GlassButtonGroupItem>
+              <GlassButtonGroupItem aria-label="JSON 匯入" title="JSON 匯入"
+                onClick={() => onNavigate('ai-correction', { correctionTab: 'gemini-import' })}><Braces /></GlassButtonGroupItem>
+            </GlassButtonGroup>
           </div>
         ) : (
           <div className="divide-y divide-[var(--border)]">

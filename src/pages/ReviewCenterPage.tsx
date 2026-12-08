@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/liquid-glass';
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Clock, RefreshCw, XCircle } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
@@ -82,13 +83,13 @@ export const ReviewCenterPage: React.FC<ReviewCenterPageProps> = ({ onNavigate }
           </p>
         </div>
 
-        <button
+        <GlassButton size="md" material="tinted"
           type="button"
           onClick={() => setIncludeUpcoming((v) => !v)}
           className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-medium cursor-pointer self-start sm:self-auto"
         >
           {includeUpcoming ? '僅顯示今日到期錯題' : `展開全部錯題練習 (${data.mistakes.length})`}
-        </button>
+        </GlassButton>
       </div>
 
       {lastFeedback && (
@@ -130,29 +131,29 @@ export const ReviewCenterPage: React.FC<ReviewCenterPageProps> = ({ onNavigate }
           </p>
           <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             {data.mistakes.length === 0 ? (
-              <button
+              <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={() => onNavigate('ai-correction')}
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer"
               >
                 前往 AI 批改
-              </button>
+              </GlassButton>
             ) : (
               <>
-                <button
+                <GlassButton size="md" material="tinted"
                   type="button"
                   onClick={() => setIncludeUpcoming(true)}
                   className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--secondary)] text-xs font-medium cursor-pointer"
                 >
                   提前複習未來排程
-                </button>
-                <button
+                </GlassButton>
+                <GlassButton size="md" material="tinted"
                   type="button"
                   onClick={() => onNavigate('quiz-center')}
                   className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer"
                 >
                   前往五合一測驗中心
-                </button>
+                </GlassButton>
               </>
             )}
           </div>
@@ -198,13 +199,13 @@ export const ReviewCenterPage: React.FC<ReviewCenterPageProps> = ({ onNavigate }
 
           {!revealed ? (
             <div className="flex flex-wrap gap-3">
-              <button
+              <GlassButton size="md" material="tinted"
                 type="button"
                 onClick={() => setRevealed(true)}
                 className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium cursor-pointer"
               >
                 核對答案與逐字訂正
-              </button>
+              </GlassButton>
             </div>
           ) : (
             <div className="space-y-4 pt-2 border-t border-[var(--border)]">
@@ -218,22 +219,22 @@ export const ReviewCenterPage: React.FC<ReviewCenterPageProps> = ({ onNavigate }
               />
 
               <div className="flex flex-wrap gap-3">
-                <button
+                <GlassButton size="md" material="tinted"
                   type="button"
                   onClick={() => void handleSubmitRecall(false)}
                   className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl border border-[var(--diff-error-border)] bg-[var(--diff-error-bg)] text-[var(--diff-error-fg)] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <XCircle className="w-4 h-4" />
                   還不熟，重新密集排程
-                </button>
-                <button
+                </GlassButton>
+                <GlassButton size="md" material="tinted"
                   type="button"
                   onClick={() => void handleSubmitRecall(true)}
                   className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl border border-[var(--diff-correct-border)] bg-[var(--diff-correct-bg)] text-[var(--diff-correct-fg)] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   已正確修正，延長間隔
-                </button>
+                </GlassButton>
               </div>
             </div>
           )}

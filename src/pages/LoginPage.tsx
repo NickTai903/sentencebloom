@@ -52,7 +52,7 @@ export const LoginPage: React.FC = () => {
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              {serverHealth?.geminiConfigured
+              {serverHealth?.aiConfigured
                 ? 'AI 伺服器連線就緒'
                 : '支援 Gemini JSON 與 Cool English 匯入'}
             </span>

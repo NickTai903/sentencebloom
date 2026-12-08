@@ -15,6 +15,12 @@ export interface GenerateContentClient {
 
 export const FALLBACK_FREE_MODEL = 'gemini-3.1-flash-lite';
 
+function canUseFallback(error: unknown, model: string, pinned?: boolean) {
+  const message = error instanceof Error ? error.message : String(error);
+  return model.startsWith('gemini-') && model !== FALLBACK_FREE_MODEL &&
+    (/\b404\b|\bNOT_FOUND\b/.test(message) || (!pinned && isTransientGeminiError(error)));
+}
+
 export function isTransientGeminiError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   const lower = msg.toLowerCase();
@@ -117,11 +123,7 @@ export async function generateContentWithRetry(
   }
 
   // Fallback to approved free-tier Flash Lite model when default model experiences 503 high demand
-  if (
-    isTransientGeminiError(lastErr) &&
-    !options?.customModelPinned &&
-    params.model !== FALLBACK_FREE_MODEL
-  ) {
+  if (canUseFallback(lastErr, params.model, options?.customModelPinned)) {
     try {
       return await ai.models.generateContent({
         ...params,
@@ -164,11 +166,7 @@ export async function generateContentStreamWithRetry(
     }
   }
 
-  if (
-    isTransientGeminiError(lastErr) &&
-    !options?.customModelPinned &&
-    params.model !== FALLBACK_FREE_MODEL
-  ) {
+  if (canUseFallback(lastErr, params.model, options?.customModelPinned)) {
     try {
       return await ai.models.generateContentStream({
         ...params,
