@@ -36,7 +36,6 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY?.trim();
 // Earlier Vercel deployments configured the Gemini key with the final Y missing.
 const GEMINI_API_KEY = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KE]
   .map((value) => value?.trim()).find((value) => value && value !== 'MY_GEMINI_API_KEY');
-const HAS_PINNED_MODEL = Boolean(OPENAI_API_KEY || process.env.GEMINI_MODEL?.trim());
 const ACTIVE_MODEL = OPENAI_API_KEY
   ? process.env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini'
   : process.env.GEMINI_MODEL?.trim() || 'gemini-3.1-flash-lite';
@@ -410,8 +409,7 @@ export function createApiApp() {
               required: ['unreadable', 'question_text', 'original_answer', 'ocr_confidence', 'low_confidence_tokens'],
             },
           },
-        },
-        { customModelPinned: HAS_PINNED_MODEL }
+        }
       );
 
       const parsed = parseGeminiJsonResponse(response.text);
@@ -528,8 +526,7 @@ ${overrideTeacherRef ? `使用者提供參考答案：${overrideTeacherRef}` : '
               ],
             },
           },
-        },
-        { customModelPinned: HAS_PINNED_MODEL }
+        }
       );
 
       let accumulated = '';
@@ -649,8 +646,7 @@ ${overrideTeacherRef ? `使用者提供參考答案：${overrideTeacherRef}` : '
               ],
             },
           },
-        },
-        { customModelPinned: HAS_PINNED_MODEL }
+        }
       );
 
       let accumulated = '';
@@ -746,8 +742,7 @@ ${overrideTeacherRef ? `使用者提供參考答案：${overrideTeacherRef}` : '
             ],
           },
         },
-      },
-      { customModelPinned: HAS_PINNED_MODEL }
+      }
     );
 
       const rawJson = parseGeminiJsonResponse(response.text);
@@ -907,8 +902,7 @@ Cool English 批改結果/評語：${rawFeedback || '（請從截圖辨識）'}
             ],
           },
         },
-      },
-      { customModelPinned: HAS_PINNED_MODEL }
+      }
     );
 
       const parsed = parseGeminiJsonResponse(response.text);
@@ -998,8 +992,7 @@ Cool English 批改結果/評語：${rawFeedback || '（請從截圖辨識）'}
               required: ['prompt_zh', 'prompt_en_stem', 'options', 'correct_answer', 'explanation_zh'],
             },
           },
-        },
-        { customModelPinned: HAS_PINNED_MODEL }
+        }
       );
       const parsed = parseGeminiJsonResponse(response.text);
       res.json({
@@ -1108,8 +1101,7 @@ Cool English 批改結果/評語：${rawFeedback || '（請從截圖辨識）'}
             required: ['is_passed', 'checks', 'corrected_sentence', 'feedback_zh'],
           },
         },
-      },
-      { customModelPinned: HAS_PINNED_MODEL }
+      }
     );
       res.json(parseGeminiJsonResponse(response.text));
     } catch (err) {
@@ -1170,8 +1162,7 @@ ${JSON.stringify(summary).slice(0, 6000)}`,
               ],
             },
           },
-        },
-        { customModelPinned: HAS_PINNED_MODEL }
+        }
       );
       const parsed = parseGeminiJsonResponse(response.text);
       res.json({
@@ -1214,7 +1205,7 @@ ${JSON.stringify(summary).slice(0, 6000)}`,
             required: ['accepted', 'corrected', 'explanation'],
           },
         },
-      }, { customModelPinned: HAS_PINNED_MODEL });
+      });
       const parsed = parseGeminiJsonResponse(result.text);
       if (typeof parsed.accepted !== 'boolean' || typeof parsed.corrected !== 'string' ||
           typeof parsed.explanation !== 'string' || !parsed.corrected.trim() || !parsed.explanation.trim()) {

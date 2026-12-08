@@ -268,7 +268,7 @@ body {
 }
 
 .mobile-tabs-surface {
-  background: color-mix(in srgb, var(--card) 86%, transparent);
+  background: var(--card);
   backdrop-filter: blur(22px) saturate(115%);
   -webkit-backdrop-filter: blur(22px) saturate(115%);
   border: 1px solid var(--border);

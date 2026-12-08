@@ -191,7 +191,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         />
         <div className="ml-2 rounded-full mobile-tabs-surface">
           <GlassMenu open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-            <GlassMenuTrigger aria-label="更多功能" className="w-12 !px-0 bg-[var(--card)] shadow-md [&_svg]:size-5">
+            <GlassMenuTrigger aria-label="更多功能" className="w-12 !px-0 !bg-[var(--card)] shadow-md [&_svg]:size-5">
               <Menu />
             </GlassMenuTrigger>
             <GlassMenuContent side="top" align="end" aria-label="更多功能" className="min-w-44">

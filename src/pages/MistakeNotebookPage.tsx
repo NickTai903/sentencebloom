@@ -1,6 +1,7 @@
+import { GlassDeleteButton } from '../components/GlassDeleteButton';
 import { GlassButtonGroup, GlassButtonGroupItem, GlassButton } from '@/components/liquid-glass';
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Layers, Plus, Search, Trash2 } from 'lucide-react';
+import { BookOpen, Layers, Plus, Search } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { SentenceDiffView } from '../components/SentenceDiffView';
 import {
@@ -342,14 +343,10 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                       <h3 className="text-sm sm:text-base font-medium">{m.chinese_meaning}</h3>
                     </div>
 
-                    <GlassButton size="md" material="tinted"
-                      type="button"
+                    <GlassDeleteButton
                       onClick={() => void deleteMistake(m.mistake_id)}
                       aria-label={`刪除錯題 ${m.mistake_id}`}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--destructive)] cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </GlassButton>
+                    />
                   </div>
 
                   <SentenceDiffView

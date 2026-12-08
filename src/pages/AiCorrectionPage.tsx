@@ -1,9 +1,9 @@
+import { GlassDeleteButton } from '../components/GlassDeleteButton';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { GlassActionButton, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassTabs } from '@/components/liquid-glass';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Camera,
   Check,
   Copy,
   Crop,
@@ -15,7 +15,6 @@ import {
   RotateCw,
   Save,
   Sparkles,
-  Trash2,
   Upload,
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
@@ -57,7 +56,7 @@ interface PreviewImage {
   height: number;
   sizeKB: number;
   contrastEnhanced: boolean;
-  role: 'question' | 'answer' | 'reference' | 'cool_english';
+  role: 'question' | 'answer' | 'cool_english';
 }
 
 const GEMINI_JSON_PROMPT = `請幫我批改這題台灣學測英文手寫翻譯（若我有上傳照片，請先精確辨識中文題目與我的手寫英文原文）。
@@ -111,7 +110,7 @@ function makeImageId(): string {
 export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
   initialTab = 'upload',
 }) => {
-  const { authMode, activeUserId, serverHealth, saveCorrectionResult, saveCoolEnglishEssay } =
+  const { authMode, activeUserId, saveCorrectionResult, saveCoolEnglishEssay } =
     useAppState();
   const [tab, setTab] = useState<CorrectionTab>(initialTab);
 
@@ -133,7 +132,6 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
 
   const [questionText, setQuestionText] = useState('');
   const [originalAnswer, setOriginalAnswer] = useState('');
-  const [teacherRef, setTeacherRef] = useState('');
   const [lowConfidenceTokens, setLowConfidenceTokens] = useState<string[]>([]);
   const [ocrConfidence, setOcrConfidence] = useState<number>(1);
   const [editingTokenIndex, setEditingTokenIndex] = useState<number | null>(null);
@@ -348,7 +346,6 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                 role: i.role,
               })),
               question_text: questionText.trim() || undefined,
-              teacher_reference: teacherRef.trim() || undefined,
             },
             streamCallbacks
           )
@@ -356,7 +353,6 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
             {
               question_text: questionText,
               original_answer: originalAnswer,
-              teacher_reference: teacherRef,
               ocr_confidence: ocrConfidence,
             },
             streamCallbacks
@@ -367,9 +363,6 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
       }
       if (res.original_answer && shouldRunCombined) {
         setOriginalAnswer(res.original_answer);
-      }
-      if (res.teacher_reference && !teacherRef.trim()) {
-        setTeacherRef(res.teacher_reference);
       }
       setOcrConfidence(typeof res.ocr_confidence === 'number' ? res.ocr_confidence : 1);
       setLowConfidenceTokens(Array.isArray(res.low_confidence_tokens) ? res.low_confidence_tokens : []);
@@ -413,7 +406,6 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
       const saved = await saveCorrectionResult({
         payload: gradedResult,
         sourceType: 'exam_translation',
-        teacherReference: teacherRef,
         imageStoragePath: storagePath,
       });
       if (saved.duplicate) {
@@ -609,7 +601,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
           AI 批改與匯入中心
         </h1>
         <p className="text-sm text-[var(--muted-foreground)]">
-          支援一鍵拍照辨識與串流批改、Cool English 作文批改匯入，以及 Gemini 結構化 JSON 匯入
+          支援一鍵拍照辨識與串流批改、Cool English 作文批改匯入，以及 AI 批改 JSON 匯入
         </p>
       </div>
 
@@ -657,42 +649,26 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
         <div className="space-y-6">
           {/* Upload, Rotate, Crop & Neon Scan Zone */}
           <section className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold">1. 拍照／上傳翻譯考卷（自動壓縮與增強對比）</h2>
-                <p className="text-xs text-[var(--muted-foreground)]">
-                  上傳後自動將長邊縮放至 1024px 以內 JPEG（品質 0.8）並提高手寫對比度，支援一鍵 90° 轉正與框選裁切。
-                </p>
-              </div>
-              {serverHealth && !serverHealth.aiConfigured && (
-                <span className="text-xs text-[var(--destructive)]">
-                  尚未偵測到伺服器 AI API 金鑰
-                </span>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <GlassButton size="lg" material="tinted" icon={<Camera />} iconPosition="start"
-                type="button"
-                onClick={() => cameraInputRef.current?.click()}
-                className="bg-[var(--secondary)] text-[var(--foreground)]"
-              >
-                拍照
-              </GlassButton>
-
-              <GlassButton size="lg" material="tinted" icon={<ImagePlus />} iconPosition="start"
-                type="button"
-                onClick={() => albumInputRef.current?.click()}
-                className="bg-[var(--secondary)] text-[var(--foreground)]"
-              >
-                選擇相簿照片
-              </GlassButton>
-            </div>
+            <GlassSelect
+              label={<span className="sr-only">加入考卷照片</span>}
+              placeholder="加入考卷照片"
+              value={null}
+              className="w-full gap-0 sm:w-72"
+              disabled={compressing || isAiRunning}
+              options={[
+                { value: 'camera', label: '拍照' },
+                { value: 'album', label: '選擇相簿照片' },
+              ]}
+              onValueChange={(source) => {
+                if (source === 'camera') cameraInputRef.current?.click();
+                if (source === 'album') albumInputRef.current?.click();
+              }}
+            />
 
             {compressing && (
               <div className="p-3 rounded-xl bg-[var(--secondary)]/60 text-xs flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                <span>正在等比例壓縮圖片至 1024px 以內並增強手寫筆跡對比度...</span>
+                <span>正在處理照片…</span>
               </div>
             )}
 
@@ -773,31 +749,27 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                       </GlassButtonGroup>
 
                       {/* Role select & delete */}
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-end gap-2">
                         <GlassSelect
                           label={`照片 ${idx + 1} 類型`}
                           value={img.role}
                           disabled={isAiRunning || compressing}
                           className="min-w-0 flex-1"
                           onValueChange={(role) => {
-                            if (role === 'answer' || role === 'question' || role === 'reference') {
+                            if (role === 'answer' || role === 'question') {
                               setImages((previous) => previous.map((image) => image.id === img.id ? { ...image, role } : image));
                             }
                           }}
                           options={[
                             { value: 'answer', label: '手寫英文答案' },
                             { value: 'question', label: '中文題目' },
-                            { value: 'reference', label: '老師參考答案' },
                           ]}
                         />
-                        <GlassButton size="md" material="tinted"
-                          type="button"
+                        <GlassDeleteButton
                           onClick={() => handleRemoveImage(img.id)}
+                          disabled={isBusy || isAiRunning}
                           aria-label={`移除照片 ${idx + 1}`}
-                          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--destructive)] cursor-pointer shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </GlassButton>
+                        />
                       </div>
                     </div>
                   );
@@ -805,22 +777,6 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               </div>
             )}
 
-            {/* Primary streaming correction */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <GlassButton size="lg" material="tinted"
-                type="button"
-                onClick={() => void handleRunAiStream(images.length > 0 && !answerDirtyAfterGrade ? 'combined' : 'regrade')}
-                disabled={isAiRunning || compressing || (images.length === 0 && !originalAnswer.trim())}
-                className="w-full sm:w-auto bg-[var(--primary)] text-[var(--primary-foreground)]"
-              >
-                {isAiRunning ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4" />
-                )}
-                <span>{isAiRunning ? aiStageText : primaryCtaLabel}</span>
-              </GlassButton>
-            </div>
           </section>
 
           {/* Live Typewriter Streaming Output Card */}
@@ -893,7 +849,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                   !streamingPreview?.original_answer &&
                   !streamingPreview?.basic_correction && (
                     <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-mono-data text-[var(--muted-foreground)]">
-                      等待 Gemini 串流首字回傳中
+                      等待 AI 回覆…
                       <span className="typewriter-caret" />
                     </div>
                   )}
@@ -1029,40 +985,31 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted-foreground)] mb-1">
-                  老師參考答案（選填）
-                </label>
-                <input
-                  type="text"
-                  value={teacherRef}
-                  onChange={(e) => setTeacherRef(e.target.value)}
-                  placeholder="若有學校老師或補習班參考解答可填寫於此"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm"
-                />
-              </div>
             </div>
 
             {uploadError && (
-              <div className="p-3.5 rounded-xl text-xs leading-relaxed border border-[var(--diff-error-border)] bg-[var(--diff-error-bg)] text-[var(--diff-error-fg)] flex items-center justify-between gap-3">
-                <span>{uploadError}</span>
-                {lastRunMode && (
-                  <GlassButton size="md" material="tinted"
-                    type="button"
-                    onClick={() => void handleRunAiStream(lastRunMode)}
-                    className="shrink-0 min-h-[40px] px-2.5 inline-flex items-center gap-1 underline font-medium cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    重試
+              <div role="alert" className="space-y-2 rounded-xl border border-[var(--diff-error-border)] bg-[var(--diff-error-bg)] p-3.5 text-xs leading-relaxed text-[var(--diff-error-fg)]">
+                <p>{uploadError}</p>
+                <div className="flex flex-wrap gap-2">
+                  {lastRunMode && (
+                    <GlassButton size="md" material="tinted" type="button"
+                      disabled={isAiRunning || compressing}
+                      onClick={() => void handleRunAiStream(lastRunMode)}>
+                      <RefreshCw className="size-4" />
+                      重試
+                    </GlassButton>
+                  )}
+                  <GlassButton size="md" material="tinted" type="button" onClick={() => setTab('gemini-import')}>
+                    手動匯入 JSON
                   </GlassButton>
-                )}
+                </div>
               </div>
             )}
 
             <GlassButton size="lg" material="tinted"
               type="button"
               onClick={() => void handleRunAiStream(answerDirtyAfterGrade || images.length === 0 ? 'regrade' : 'combined')}
-              disabled={isAiRunning || (!originalAnswer.trim() && images.length === 0)}
+              disabled={isAiRunning || compressing || (!originalAnswer.trim() && images.length === 0)}
               className="w-full sm:w-auto bg-[var(--primary)] text-[var(--primary-foreground)]"
             >
               {isAiRunning ? (
@@ -1070,11 +1017,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
               ) : (
                 <Sparkles className="w-4 h-4" />
               )}
-              <span>
-                {answerDirtyAfterGrade
-                  ? '套用修改並重算分數與重新批改'
-                  : '執行 AI 學測批改與錯誤分析'}
-              </span>
+              <span>{isAiRunning ? aiStageText : primaryCtaLabel}</span>
             </GlassButton>
           </section>
 
@@ -1219,17 +1162,14 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                 {ceImages.map((img, i) => (
                   <div key={img.id} className="relative w-32 h-24 rounded-xl overflow-hidden border border-[var(--border)]">
                     <img src={img.previewUrl} alt={`Cool English 截圖 ${i + 1}`} className="w-full h-full object-cover" />
-                    <GlassButton size="md" material="tinted"
-                      type="button"
+                    <GlassDeleteButton
                       onClick={() => {
                         URL.revokeObjectURL(img.previewUrl);
                         setCeImages((p) => p.filter((_, idx) => idx !== i));
                       }}
                       aria-label={`移除截圖 ${i + 1}`}
-                      className="absolute top-1 right-1 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md bg-black/65 text-white cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </GlassButton>
+                      className="absolute top-1 right-1"
+                    />
                   </div>
                 ))}
               </div>
@@ -1386,16 +1326,16 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
         <div className="space-y-6">
           <section className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-xs space-y-4">
             <div className="space-y-1">
-              <h2 className="text-base font-semibold">Gemini 手動匯入（免 API 配額、支援 Gemini App 照片）</h2>
+              <h2 className="text-base font-semibold">手動匯入 AI 批改</h2>
               <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                若您在 Gemini App 上傳手寫照片批改（Gemini App 無法自動同步對話），可一鍵複製下方指令，再把 Gemini 回覆的 JSON 貼回這裡自動驗證匯入。
+                複製批改指令，在 <a href="https://chatgpt.com/" target="_blank" rel="noreferrer" className="underline">ChatGPT</a> 或 Gemini 貼上並附上考卷照片，再將回覆的 JSON 貼回這裡。
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold">指令 A：Gemini JSON 批改專用指令</span>
+                  <span className="text-xs font-semibold">批改並輸出 JSON</span>
                   <GlassButton size="md" material="tinted"
                     type="button"
                     onClick={() => void handleCopyPrompt('json')}
@@ -1412,7 +1352,7 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
 
               <div className="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold">指令 B：Gemini App 手寫照片專用提示詞</span>
+                  <span className="text-xs font-semibold">辨識手寫照片</span>
                   <GlassButton size="md" material="tinted"
                     type="button"
                     onClick={() => void handleCopyPrompt('photo')}
@@ -1433,14 +1373,14 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
                 htmlFor="gemini-json-textarea"
                 className="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5"
               >
-                貼上 Gemini 回覆文字或 JSON
+                貼上 AI 回覆的 JSON
               </label>
               <textarea
                 id="gemini-json-textarea"
                 rows={7}
                 value={geminiRawInput}
                 onChange={(e) => setGeminiRawInput(e.target.value)}
-                placeholder='將 Gemini 回覆的 JSON（含 ```json ... ``` 亦可）貼到此處...'
+                placeholder='將 AI 回覆的 JSON（含 ```json ... ``` 亦可）貼到此處...'
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm font-mono-data"
               />
             </div>

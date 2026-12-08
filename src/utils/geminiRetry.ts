@@ -15,10 +15,10 @@ export interface GenerateContentClient {
 
 export const FALLBACK_FREE_MODEL = 'gemini-3.1-flash-lite';
 
-function canUseFallback(error: unknown, model: string, pinned?: boolean) {
+function canUseFallback(error: unknown, model: string) {
   const message = error instanceof Error ? error.message : String(error);
   return model.startsWith('gemini-') && model !== FALLBACK_FREE_MODEL &&
-    (/\b404\b|\bNOT_FOUND\b/.test(message) || (!pinned && isTransientGeminiError(error)));
+    (/\b404\b|\bNOT_FOUND\b/.test(message) || isTransientGeminiError(error));
 }
 
 export function isTransientGeminiError(err: unknown): boolean {
@@ -51,7 +51,7 @@ export function mapGeminiError(err: unknown): { status: number; message: string;
   if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,
-      message: 'Gemini API 配額暫時不足，請稍候再試或改用「Gemini 手動匯入」。',
+      message: 'Gemini API 配額暫時不足，請稍候再試或改用「JSON 匯入」。',
       code: 'QUOTA_EXCEEDED',
     };
   }
@@ -64,7 +64,7 @@ export function mapGeminiError(err: unknown): { status: number; message: string;
     return {
       status: 503,
       message:
-        'Gemini AI 伺服器目前流量尖峰暫時滿載（503），系統已自動重試仍忙碌中。請稍候幾秒後點擊「重試」，或先改用「Gemini 手動匯入」。',
+        'Gemini AI 伺服器目前流量尖峰暫時滿載（503），系統已自動重試仍忙碌中。請稍候幾秒後點擊「重試」，或先改用「JSON 匯入」。',
       code: 'MODEL_UNAVAILABLE',
     };
   }
@@ -100,7 +100,6 @@ export async function generateContentWithRetry(
   ai: GenerateContentClient,
   params: GenerateContentParams,
   options?: {
-    customModelPinned?: boolean;
     sleep?: (ms: number) => Promise<void>;
     maxAttempts?: number;
   }
@@ -122,8 +121,8 @@ export async function generateContentWithRetry(
     }
   }
 
-  // Fallback to approved free-tier Flash Lite model when default model experiences 503 high demand
-  if (canUseFallback(lastErr, params.model, options?.customModelPinned)) {
+  // Fall back when the configured Gemini model is missing or temporarily unavailable.
+  if (canUseFallback(lastErr, params.model)) {
     try {
       return await ai.models.generateContent({
         ...params,
@@ -141,7 +140,6 @@ export async function generateContentStreamWithRetry(
   ai: GenerateContentClient,
   params: GenerateContentParams,
   options?: {
-    customModelPinned?: boolean;
     sleep?: (ms: number) => Promise<void>;
     maxAttempts?: number;
   }
@@ -166,7 +164,7 @@ export async function generateContentStreamWithRetry(
     }
   }
 
-  if (canUseFallback(lastErr, params.model, options?.customModelPinned)) {
+  if (canUseFallback(lastErr, params.model)) {
     try {
       return await ai.models.generateContentStream({
         ...params,
