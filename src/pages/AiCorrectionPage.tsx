@@ -1517,54 +1517,6 @@ export const AiCorrectionPage: React.FC<{ initialTab?: CorrectionTab }> = ({
         </div>
       )}
 
-      {/* One-Handed Mobile Thumb-Zone Sticky Action Bar (Upload Tab) */}
-      {tab === 'upload' && (
-        <div
-          data-mobile-sticky-bar="true"
-          className="md:hidden fixed bottom-[calc(4rem+max(0.5rem,env(safe-area-inset-bottom)))] left-0 right-0 z-30 bg-[var(--sidebar)]/95 backdrop-blur-md border-t border-[var(--sidebar-border)] px-3 py-2 flex items-center gap-2 shadow-lg"
-        >
-          <GlassButton size="lg" material="tinted"
-            type="button"
-            onClick={() => albumInputRef.current?.click()}
-            disabled={compressing || isAiRunning}
-            className="min-w-0 !px-3 bg-[var(--secondary)] text-[var(--foreground)]"
-          >
-            <Camera className="w-4 h-4" />
-            <span>拍照／上傳辨識</span>
-          </GlassButton>
-
-          <GlassButton size="lg" material="tinted"
-            type="button"
-            onClick={() => {
-              if (images.length === 0 && !originalAnswer.trim()) {
-                cameraInputRef.current?.click();
-                return;
-              }
-              void handleRunAiStream(
-                images.length > 0 && !answerDirtyAfterGrade ? 'combined' : 'regrade'
-              );
-            }}
-            disabled={isAiRunning || compressing}
-            className="min-w-0 flex-1 !px-3 bg-[var(--primary)] text-[var(--primary-foreground)]"
-          >
-            {isAiRunning ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-            ) : (
-              <Sparkles className="w-4 h-4 shrink-0" />
-            )}
-            <span className="truncate">
-              {isAiRunning
-                ? 'AI 串流批改中...'
-                : answerDirtyAfterGrade
-                  ? '重算分數並批改'
-                  : images.length > 0 || originalAnswer.trim()
-                    ? '一鍵 AI 批改分析'
-                    : '直接拍攝考卷'}
-            </span>
-          </GlassButton>
-        </div>
-      )}
-
       {/* Crop & Rotate Modal */}
       {cropTarget && (
         <ImageCropRotateModal

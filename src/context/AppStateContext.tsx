@@ -156,18 +156,17 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Theme & Reduced Motion sync
   useEffect(() => {
     const root = document.documentElement;
-    const mode = data.settings.theme_mode;
-    const prefersDark =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isDark = mode === 'dark' || (mode === 'system' && prefersDark);
-    root.classList.toggle('dark', isDark);
+    const preference = window.matchMedia('(prefers-color-scheme: dark)');
+    const syncTheme = () => {
+      root.classList.toggle('dark', preference.matches);
+      document.querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', preference.matches ? '#141414' : '#FFFFFF');
+    };
+    syncTheme();
+    preference.addEventListener('change', syncTheme);
     root.classList.toggle('reduced-motion', Boolean(data.settings.reduced_motion));
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) {
-      themeMeta.setAttribute('content', isDark ? '#141414' : '#FFFFFF');
-    }
-  }, [data.settings.theme_mode, data.settings.reduced_motion]);
+    return () => preference.removeEventListener('change', syncTheme);
+  }, [data.settings.reduced_motion]);
 
   // Listen to Firebase Auth
   useEffect(() => {

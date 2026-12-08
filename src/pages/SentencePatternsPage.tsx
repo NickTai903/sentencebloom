@@ -226,38 +226,22 @@ export const SentencePatternsPage: React.FC = () => {
             idx === 0 &&
             weaknesses.some((w) => pat.target_error_categories.includes(w.category));
           return (
-            <GlassButton size="md" material="tinted"
-              key={pat.pattern_id}
-              type="button"
-              onClick={() => {
-                setSelectedPatternId(pat.pattern_id);
-                setEvaluation(null);
-                setUserSentence('');
-              }}
-              className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer space-y-1.5 ${
-                active
-                  ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
-                  : 'bg-[var(--card)] border-[var(--border)] hover:bg-[var(--secondary)]/50'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span
-                  className={
-                    active ? 'text-[var(--primary-foreground)]/80' : 'text-[var(--muted-foreground)]'
-                  }
-                >
-                  {isRecommended ? '依您的弱點優先推薦' : '學測核心句型'}
-                </span>
-              </div>
-              <div className="text-sm font-semibold leading-snug">{pat.pattern_name}</div>
-              <div
-                className={`text-xs font-mono-data truncate ${
-                  active ? 'text-[var(--primary-foreground)]/80' : 'text-[var(--muted-foreground)]'
-                }`}
-              >
-                {pat.formula}
-              </div>
-            </GlassButton>
+            <article key={pat.pattern_id}
+              className={`min-w-0 space-y-2 rounded-2xl border p-4 ${active ? 'border-current bg-[var(--muted)]' : 'border-[var(--border)] bg-[var(--card)]'}`}>
+              {isRecommended && <p className="text-xs text-[var(--muted-foreground)]">依弱點推薦</p>}
+              <h2 className="text-sm font-semibold leading-snug wrap-anywhere">{pat.pattern_name}</h2>
+              <p className="font-mono-data text-xs text-[var(--muted-foreground)] wrap-anywhere">{pat.formula}</p>
+              <GlassButton size="md" material="tinted" type="button" aria-pressed={active}
+                aria-label={`選擇句型：${pat.pattern_name}`}
+                className="bg-[var(--primary)] text-[var(--primary-foreground)]"
+                onClick={() => {
+                  setSelectedPatternId(pat.pattern_id);
+                  setEvaluation(null);
+                  setUserSentence('');
+                }}>
+                {active ? '已選擇' : '選擇句型'}
+              </GlassButton>
+            </article>
           );
         })}
       </div>

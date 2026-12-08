@@ -1,9 +1,13 @@
 {
   "framework": "vite",
   "functions": {
-    "api/[...path].ts": {
+    "api/sentencebloom.ts": {
       "maxDuration": 60
     }
   },
+  "rewrites": [
+    { "source": "/api/health", "destination": "/api/sentencebloom?__sb_route=health" },
+    { "source": "/api/ai/:action", "destination": "/api/sentencebloom?__sb_route=:action" }
+  ],
   "installCommand": "npm ci --legacy-peer-deps"
 }

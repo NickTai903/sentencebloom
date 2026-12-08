@@ -13,27 +13,27 @@
   --card-foreground: #172033;
   --popover: #FFFFFF;
   --popover-foreground: #172033;
-  --primary: #174CBA;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EDF3FF;
-  --secondary-foreground: #20448D;
+  --primary: #FFFFFF;
+  --primary-foreground: #171717;
+  --secondary: #FFFFFF;
+  --secondary-foreground: #252525;
   --muted: #F1F4F9;
   --muted-foreground: #52617A;
-  --accent: #F5F8FE;
-  --accent-foreground: #20448D;
+  --accent: #F5F5F5;
+  --accent-foreground: #252525;
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
-  --border: #DBE2ED;
+  --border: #DDDDDD;
   --input: #C9D3E2;
   --ring: #3366CF;
 
-  --sidebar: #FBFCFF;
+  --sidebar: #FAFAFA;
   --sidebar-foreground: #172033;
-  --sidebar-primary: #DCE8FF;
-  --sidebar-primary-foreground: #17458E;
-  --sidebar-accent: #EFF4FC;
+  --sidebar-primary: #FFFFFF;
+  --sidebar-primary-foreground: #171717;
+  --sidebar-accent: #F1F1F1;
   --sidebar-accent-foreground: #172033;
-  --sidebar-border: #E1E7F0;
+  --sidebar-border: #E2E2E2;
   --sidebar-ring: #3366CF;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans TC', sans-serif;
@@ -265,4 +265,11 @@ body {
 
 @media (max-width: 767px) {
   .app-main { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+.mobile-tabs-surface {
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(22px) saturate(115%);
+  -webkit-backdrop-filter: blur(22px) saturate(115%);
+  border: 1px solid var(--border);
 }

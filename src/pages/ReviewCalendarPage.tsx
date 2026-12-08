@@ -113,32 +113,29 @@ export const ReviewCalendarPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+          <div className="grid grid-cols-7 gap-1">
             {cells.map((cell) => {
-              if (!cell.day) return <div key={cell.key} className="h-14" />;
+              if (!cell.day) return <div key={cell.key} aria-hidden />;
               const info = activityMap.get(cell.key);
-              const isSelected = selectedDayKey === cell.key;
+              const selected = selectedDayKey === cell.key;
+              const completed = (info?.reviewedCount ?? 0) + (info?.patternCount ?? 0);
               return (
-                <GlassButton size="sm" material="tinted"
-                  key={cell.key}
-                  type="button"
+                <button key={cell.key} type="button" aria-pressed={selected}
+                  aria-label={`${cell.key}，到期 ${info?.dueCount ?? 0}，完成 ${completed}`}
                   onClick={() => setSelectedDayKey(cell.key)}
-                  className={`w-full min-w-0 !px-0 rounded-xl border flex flex-col items-center justify-center gap-0.5 text-xs transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
-                      : 'bg-[var(--background)] border-[var(--border)] hover:bg-[var(--secondary)]/60'
-                  }`}
-                >
-                  <span className="font-mono-data font-medium">{cell.day}</span>
-                  {(info?.dueCount || info?.reviewedCount || info?.patternCount) ? (
-                    <span className="font-mono-data text-[10px] opacity-85">
-                      {info.dueCount > 0 ? `排${info.dueCount}` : ''}
-                      {info.reviewedCount > 0 ? ` 複${info.reviewedCount}` : ''}
-                    </span>
-                  ) : null}
-                </GlassButton>
+                  className={`grid min-h-11 min-w-0 cursor-pointer content-center justify-items-center gap-1 rounded-lg border text-sm tabular-nums ${selected ? 'border-current bg-[var(--muted)] font-semibold' : 'border-transparent hover:bg-[var(--muted)]'}`}>
+                  {cell.day}
+                  <span aria-hidden className="flex h-1.5 gap-1">
+                    {Boolean(info?.dueCount) && <span className="size-1.5 rounded-full bg-[var(--destructive)]" />}
+                    {completed > 0 && <span className="size-1.5 rounded-full bg-current" />}
+                  </span>
+                </button>
               );
             })}
+          </div>
+          <div className="flex gap-4 text-xs text-[var(--muted-foreground)]">
+            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[var(--destructive)]" />到期複習</span>
+            <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-current" />已完成</span>
           </div>
         </section>
 

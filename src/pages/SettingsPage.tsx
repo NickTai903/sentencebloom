@@ -1,6 +1,5 @@
 import { GlassButton } from '@/components/liquid-glass';
 import React, { useState } from 'react';
-import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { Bell, CheckCircle2, Download, Save, Upload } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { firebaseConfig } from '../lib/firebase';
@@ -23,7 +22,6 @@ export const SettingsPage: React.FC = () => {
   const [notifEnabled, setNotifEnabled] = useState(data.settings.notifications_enabled);
   const [reminderTime, setReminderTime] = useState(data.settings.reminder_time || '20:00');
   const [reminderFreq, setReminderFreq] = useState(data.settings.reminder_frequency || 'daily');
-  const [themeMode, setThemeMode] = useState(data.settings.theme_mode);
   const [reducedMotion, setReducedMotion] = useState(data.settings.reduced_motion);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [notifPermissionMsg, setNotifPermissionMsg] = useState<string | null>(null);
@@ -38,7 +36,6 @@ export const SettingsPage: React.FC = () => {
       notifications_enabled: notifEnabled,
       reminder_time: reminderTime,
       reminder_frequency: reminderFreq,
-      theme_mode: themeMode,
       reduced_motion: reducedMotion,
     });
     setSavedNotice('設定已儲存並同步套用！');
@@ -148,20 +145,6 @@ export const SettingsPage: React.FC = () => {
               className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono-data"
             />
           </div>
-
-          <GlassSelect
-            label="外觀主題"
-            className="w-full"
-            value={themeMode}
-            onValueChange={(mode) => {
-              if (mode === 'light' || mode === 'dark' || mode === 'system') setThemeMode(mode);
-            }}
-            options={[
-              { value: 'light', label: '白色（淺色模式）' },
-              { value: 'dark', label: '深色模式' },
-              { value: 'system', label: '跟隨系統設定' },
-            ]}
-          />
 
           <div className="flex items-center gap-3 pt-5">
             <input

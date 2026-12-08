@@ -9,14 +9,12 @@ import {
   Home,
   LogOut,
   Menu,
-  Moon,
   RefreshCw,
   Settings,
   Sparkles,
-  Sun,
   WifiOff,
 } from 'lucide-react';
-import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassTabs } from '@/components/liquid-glass';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import {
   GlassDialog,
   GlassDialogClose,
@@ -55,7 +53,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   dueCount,
   children,
 }) => {
-  const { authMode, firebaseUser, data, updateSettings, logout } = useAppState();
+  const { authMode, firebaseUser, logout } = useAppState();
   const isOnline = useOnlineStatus();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -74,12 +72,6 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, []);
   useEffect(() => setNavHidden(false), [activePage]);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
-
-  const isDark = data.settings.theme_mode === 'dark';
-
-  const toggleTheme = () => {
-    void updateSettings({ theme_mode: isDark ? 'light' : 'dark' });
-  };
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col md:flex-row">
@@ -142,12 +134,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             </GlassButton>
           )}
 
-          <GlassButtonGroup aria-label="外觀與帳號" size="md">
-            <GlassButtonGroupItem onClick={toggleTheme} aria-label={isDark ? '切換淺色模式' : '切換深色模式'}>
-              {isDark ? <Sun /> : <Moon />}
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem onClick={() => void logout()} aria-label="登出帳號"><LogOut /></GlassButtonGroupItem>
-          </GlassButtonGroup>
+          <GlassButton size="md" onClick={() => void logout()} aria-label="登出帳號" icon={<LogOut />} />
           <div className="px-1 text-xs text-[var(--muted-foreground)] truncate">
             {authMode === 'firebase'
               ? firebaseUser?.email || firebaseUser?.displayName || 'Google 已驗證帳號'
@@ -172,13 +159,6 @@ export const AppShell: React.FC<AppShellProps> = ({
               離線
             </span>
           )}
-          <GlassButton
-            material="tinted"
-            onClick={toggleTheme}
-            aria-label={isDark ? '切換為淺色模式' : '切換為深色模式'}
-            className="w-10 !px-0 bg-[var(--secondary)] text-[var(--foreground)]"
-            icon={isDark ? <Sun /> : <Moon />}
-          />
         </div>
       </header>
 
@@ -204,22 +184,23 @@ export const AppShell: React.FC<AppShellProps> = ({
           size="lg"
           value={['dashboard', 'ai-correction', 'review-center', 'quiz-center'].includes(activePage) ? activePage : null}
           onValueChange={onNavigate}
-          className="bg-[var(--secondary)] shadow-md [&_[role=radio]]:w-12 [&_[role=radio]]:px-0 [&_svg]:size-5"
+          className="mobile-tabs-surface shadow-md [&_[role=radio]]:w-12 [&_[role=radio]]:px-0 [&_svg]:size-5"
           highlightClassName="bg-[var(--sidebar-primary)]"
           options={NAV_ITEMS.filter(({ id }) => ['dashboard', 'ai-correction', 'review-center', 'quiz-center'].includes(id))
             .map(({ id, label, icon: Icon }) => ({ value: id, label: null, 'aria-label': label, icon: <Icon /> }))}
         />
-        <div className="ml-2">
+        <div className="ml-2 rounded-full mobile-tabs-surface">
           <GlassMenu open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <GlassMenuTrigger aria-label="更多功能" className="w-12 !px-0 bg-[var(--card)] shadow-md [&_svg]:size-5">
               <Menu />
             </GlassMenuTrigger>
-            <GlassMenuContent side="top" align="end" aria-label="更多功能" className="!min-w-0">
+            <GlassMenuContent side="top" align="end" aria-label="更多功能" className="min-w-44">
               {NAV_ITEMS.filter(({ id }) => !['dashboard', 'ai-correction', 'review-center', 'quiz-center'].includes(id))
                 .map(({ id, label, icon: Icon }) => (
                   <GlassMenuItem key={id} aria-label={label} title={label} onSelect={() => onNavigate(id)}
                     className={activePage === id ? 'bg-[var(--sidebar-primary)]' : ''}>
                     <Icon />
+                    <span>{label}</span>
                   </GlassMenuItem>
                 ))}
               <GlassMenuSeparator />
@@ -227,10 +208,12 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <GlassMenuItem aria-label="安裝至主畫面" title="安裝至主畫面"
                   onSelect={() => isInstallable ? void install() : setIosGuideOpen(true)}>
                   <Download />
+                  <span>安裝至主畫面</span>
                 </GlassMenuItem>
               )}
               <GlassMenuItem aria-label="登出帳號" title="登出帳號" onSelect={() => void logout()}>
                 <LogOut />
+                <span>登出帳號</span>
               </GlassMenuItem>
             </GlassMenuContent>
           </GlassMenu>
